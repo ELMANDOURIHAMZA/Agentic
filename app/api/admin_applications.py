@@ -244,7 +244,9 @@ def application_detail(
             "analysis": analysis,
             "report": report,
             "verification": verification,
-            "profile_data": application.extracted_profile.data if application.extracted_profile else None,
+            "profile_data": (
+                application.extracted_profile.data if application.extracted_profile else None
+            ),
             "documents": documents,
             "steps": steps,
             "review_reasons": review_reasons(verification.data if verification else None),
