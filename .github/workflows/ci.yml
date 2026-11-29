@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - "fix/**"
+      - "remise-en-conformite"
   workflow_dispatch:
 
 permissions:
@@ -38,7 +39,7 @@ jobs:
       LLM_MODEL: openai/gpt-oss-120b
       SMTP_HOST: ""
       RUN_REAL_LLM_TESTS: "0"
-      WORKFLOW_BATCH_CONCURRENCY: "3"
+      WORKFLOW_MAX_CONCURRENCY: "2"
 
     steps:
       - name: Checkout

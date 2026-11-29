@@ -28,8 +28,8 @@ def test_document_verification_flags_diploma_holder_mismatch() -> None:
     extracted = VerificationExtractionOut(
         first_name="Sarah",
         last_name="Bennani",
-        diploma_first_name="Samira",
-        diploma_last_name="Bennani",
+        diploma_holder_first_name="Samira",
+        diploma_holder_last_name="Bennani",
         diploma_title="Master informatique",
         institution="Université fictive",
         graduation_year=2022,
@@ -38,10 +38,12 @@ def test_document_verification_flags_diploma_holder_mismatch() -> None:
     result = DocumentVerificationAgent(LLMClient())._compare(input_data, extracted)
 
     assert any(
-        item.field == "prénom du titulaire du diplôme" and item.severity == "high"
+        item.field == "titulaire du diplôme"
+        and item.kind == "diploma_holder"
+        and item.severity == "medium"
         for item in result.inconsistencies
     )
-    assert result.compliance_level == 50
+    assert result.compliance_level == 70
 
 
 def test_document_verification_keeps_matching_arabic_identity() -> None:
@@ -57,8 +59,8 @@ def test_document_verification_keeps_matching_arabic_identity() -> None:
     extracted = VerificationExtractionOut(
         first_name="احمد",
         last_name="العلوي",
-        diploma_first_name="أحمد",
-        diploma_last_name="العلوي",
+        diploma_holder_first_name="أحمد",
+        diploma_holder_last_name="العلوي",
         diploma_title="Master",
         institution="Université fictive",
         graduation_year=2022,
@@ -83,8 +85,8 @@ def test_diploma_surname_is_still_checked_when_first_name_is_missing() -> None:
     extracted = VerificationExtractionOut(
         first_name="Sarah",
         last_name="Bennani",
-        diploma_first_name=None,
-        diploma_last_name="El Amrani",
+        diploma_holder_first_name=None,
+        diploma_holder_last_name="El Amrani",
         diploma_title="Master",
         institution="Université fictive",
         graduation_year=2022,
@@ -93,6 +95,8 @@ def test_diploma_surname_is_still_checked_when_first_name_is_missing() -> None:
     result = DocumentVerificationAgent(LLMClient())._compare(input_data, extracted)
 
     assert any(
-        item.field == "nom du titulaire du diplôme" and item.severity == "high"
+        item.field == "titulaire du diplôme"
+        and item.kind == "diploma_holder"
+        and item.severity == "high"
         for item in result.inconsistencies
     )

@@ -77,7 +77,9 @@ refuse les valeurs d'exemple.
 | `LLM_PROVIDER=groq`, `GROQ_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | API Groq uniquement ; modèle hébergé par Groq par défaut `openai/gpt-oss-120b` ; URL personnalisée facultative |
 | `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | limites d'appel |
 | `WORKFLOW_STALE_TIMEOUT_SECONDS` | délai de récupération d'un run abandonné |
-| `WORKFLOW_BATCH_CONCURRENCY` | nombre maximal de candidatures traitées simultanément (1 à 8, défaut 3) |
+| `WORKFLOW_MAX_CONCURRENCY` | nombre maximal de candidatures traitées simultanément (1 à 8, défaut 2) |
+| `SESSION_MAX_AGE_SECONDS` | durée de validité d'une session (défaut 8 h) |
+| `SEED_PASSWORD` | mot de passe local des comptes fictifs créés par seed-demo (ne pas versionner) |
 | `MATCHING_*_WEIGHT` | six pondérations du score, total 100 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS` | notifications |
 | `ADMIN_NOTIFICATION_EMAIL` | destinataire admin |
@@ -120,35 +122,23 @@ Le conteneur applicatif exécute `alembic upgrade head` avant Uvicorn. Les
 uploads sont conservés dans le volume `recruitment_uploads`. La base et ce
 volume ne sont pas supprimés par `docker compose down`.
 
-## Dataset fictif de démonstration
+## Données de démonstration fictives
 
-Après l'installation locale et l'application des migrations, générer le jeu de
-données demandé (2 offres publiées, 5 candidats, 5 candidatures en attente et
-15 documents fictifs (14 PDF et 1 CV DOCX en arabe)) :
+Après l'installation et l'application des migrations, définir un mot de passe local
+fort dans le fichier .env (variable SEED_PASSWORD), puis exécuter :
 
-```powershell
-.\\.venv\\Scripts\\python.exe -m scripts.seed_demo_data
-```
+\`\`\`powershell
+.\\.venv\\Scripts\\python.exe -m app.cli seed-demo
+.\\.venv\\Scripts\\python.exe -m app.cli generate-fixtures
+\`\`\`
 
-Le script est réexécutable : il remplace les précédents comptes/offres marqués
-comme données de démonstration. Les documents générés sont stockés dans
-`UPLOAD_DIR`, pas dans Git. Aucun workflow IA n'est déclenché par le seed ;
-l'administrateur doit toujours cliquer sur « Lancer le traitement ».
-
-Comptes candidats de démonstration (mot de passe commun) :
-
-| Candidat | Email |
-|---|---|
-| Amina Benali | `amina.benali@example.test` |
-| Youssef Berrada | `youssef.berrada@example.test` |
-| Karim El Idrissi | `karim.elidrissi@example.test` |
-| Sarah Bennani | `sarah.bennani@example.test` |
-| Ines Amrani | `ines.amrani@example.test` |
-
-Mot de passe : `Demo-Candidate-2026!`. Ces comptes sont réservés à la
-démonstration locale ; ne pas réutiliser ce mot de passe en production.
-Le dossier de Sarah contient une incohérence volontaire entre le nom du CV/CIN
-et celui du titulaire figurant sur le diplôme.
+Le seed idempotent crée 2 offres, 5 candidats, 5 candidatures en attente et
+15 documents fictifs. Il ne lance aucun workflow IA. Les documents générés
+sont explicitement fictifs ; ils sont enregistrés dans UPLOAD_DIR pour les
+candidatures et dans data/fixtures/ pour les fichiers de démonstration.
+Un dossier contient une incohérence volontaire entre l'identité du candidat
+et le titulaire du diplôme. Les comptes et mots de passe sont définis localement ;
+aucun mot de passe de démonstration n'est publié dans le dépôt.
 
 ## Données de livraison académique
 
