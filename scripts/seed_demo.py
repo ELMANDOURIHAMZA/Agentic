@@ -304,7 +304,6 @@ def _upsert_documents(db: Any, application: Application, candidate: dict[str, An
 def seed_demo() -> None:
     dataset = load_dataset()
     validate_dataset(dataset)
-    now = datetime.now(UTC)
     admin_hash = hash_password(DEMO_ADMIN_PASSWORD)
     candidate_hash = hash_password(DEMO_CANDIDATE_PASSWORD)
 
