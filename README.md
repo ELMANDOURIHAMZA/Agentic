@@ -119,12 +119,41 @@ Le conteneur applicatif exécute `alembic upgrade head` avant Uvicorn. Les
 uploads sont conservés dans le volume `recruitment_uploads`. La base et ce
 volume ne sont pas supprimés par `docker compose down`.
 
-## Données de livraison académique
+## Jeu de démonstration académique
 
-La livraison académique n'embarque aucun CV, diplôme ou CIN réel. Les archives
-personnelles et les offres externes sont conservées hors du workspace de
-livraison. Les commandes d'import et de benchmark de données personnelles ne
-font pas partie de l'interface CLI livrée.
+Le dépôt fournit un jeu entièrement fictif conforme au minimum demandé :
+2 offres d'emploi, 5 candidats et 15 PDF (CV, diplôme et document d'identité
+fictif pour chaque candidat). Une candidature contient volontairement une
+incohérence : le CV de Lina Ait Omar déclare un Master en Data Science, alors
+que son diplôme synthétique indique une Licence en Informatique.
+
+Après configuration de `.env`, démarrage de PostgreSQL et application des
+migrations, exécuter depuis la racine du dépôt :
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m scripts.seed_demo --check-only
+.\\.venv\\Scripts\\python.exe -m scripts.seed_demo
+```
+
+La première commande valide le fichier JSON sans accéder à la base. La seconde
+crée ou met à jour les deux offres, le compte administrateur de démonstration,
+les cinq comptes candidats, leurs candidatures et les 15 PDF dans
+`UPLOAD_DIR/demo_dataset/`. Les candidatures sont laissées au statut
+`PENDING` : aucun agent IA ni appel LLM n'est lancé par le script. Le script
+peut être relancé pour réinitialiser les candidatures de démonstration à
+`PENDING`.
+
+Comptes locaux de démonstration :
+
+- Administrateur : `demo.admin@example.test` / `DemoAdmin!2026`
+- Candidats : adresses `demo.*@example.test` présentes dans
+  `data/fixtures/demo_dataset.json`, mot de passe commun
+  `DemoCandidate!2026`
+
+Ces identifiants sont réservés à une base locale de démonstration. Ne pas les
+réutiliser pour un déploiement public. Tous les documents sont synthétiques,
+portent la mention « DOCUMENT FICTIF - NON VALABLE » et ne reproduisent aucun
+document officiel. Aucun CV, diplôme ou document d'identité réel n'est commité.
 
 ## Règle de déclenchement IA
 
