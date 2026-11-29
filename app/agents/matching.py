@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 import unicodedata
@@ -185,7 +186,7 @@ class MatchingAgent:
             f"<exigences>\n{data.requirements.model_dump_json()}\n</exigences>\n"
             f"<profil_non_fiable>\n{safe_profile.model_dump_json(exclude_none=True)}\n"
             "</profil_non_fiable>\n"
-            f"<verification>\n{safe_verification}\n</verification>"
+            f"<verification>\n{json.dumps(safe_verification, ensure_ascii=False)}\n</verification>"
         )
         try:
             semantic = self._llm_client.generate_structured(_PROMPT, request, SemanticEvaluationOut)
