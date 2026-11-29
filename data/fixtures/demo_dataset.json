@@ -68,7 +68,7 @@
         "headline": "Data Scientist junior",
         "summary": "Profil orienté analyse de données et machine learning. Expérience en préparation de données, entraînement de modèles supervisés et restitution de résultats.",
         "education": [
-          "Master Data Science - Université Hassan II de Casablanca - 2023-2025"
+          "Master Data Science - Université Horizon de Casablanca - 2023-2025"
         ],
         "diplomas": [
           "Master en Data Science obtenu en 2025"
@@ -128,7 +128,7 @@
       },
       "diploma": {
         "title": "Master en Data Science",
-        "institution": "Université Hassan II de Casablanca (établissement fictif pour ce scénario)",
+        "institution": "Université Horizon de Casablanca (établissement fictif pour ce scénario)",
         "graduation_year": 2025,
         "reference": "DEMO-DIP-001"
       },
@@ -147,7 +147,7 @@
         "headline": "Analyste quantitatif / Data Scientist junior",
         "summary": "Formation en mathématiques appliquées avec expérience en analyse statistique et automatisation de traitements de données.",
         "education": [
-          "Master Mathématiques appliquées - Université Ibn Tofail - 2022-2024"
+          "Master Mathématiques appliquées - Université Ibn Horizon - 2022-2024"
         ],
         "diplomas": [
           "Master en Mathématiques appliquées obtenu en 2024"
@@ -190,7 +190,7 @@
       },
       "diploma": {
         "title": "Master en Mathématiques appliquées",
-        "institution": "Université Ibn Tofail (établissement fictif pour ce scénario)",
+        "institution": "Université Ibn Horizon (établissement fictif pour ce scénario)",
         "graduation_year": 2024,
         "reference": "DEMO-DIP-002"
       },
@@ -209,7 +209,7 @@
         "headline": "Data Scientist junior",
         "summary": "Profil déclarant une spécialisation en Data Science, avec expérience en analyse de données et modélisation.",
         "education": [
-          "Master Data Science - Institut supérieur de technologie de Casablanca - 2022-2024"
+          "Master Data Science - Institut Numérique de Casablanca - 2022-2024"
         ],
         "diplomas": [
           "Master en Data Science obtenu en 2024"
@@ -251,7 +251,7 @@
       },
       "diploma": {
         "title": "Licence en Informatique",
-        "institution": "Institut supérieur de technologie de Casablanca (établissement fictif pour ce scénario)",
+        "institution": "Institut Numérique de Casablanca (établissement fictif pour ce scénario)",
         "graduation_year": 2024,
         "reference": "DEMO-DIP-003"
       },
@@ -276,7 +276,7 @@
         "headline": "Développeur Python Backend",
         "summary": "Développeur backend avec expérience dans la conception d'API REST, l'accès aux bases de données et l'écriture de tests automatisés.",
         "education": [
-          "Licence Génie Logiciel - Université Cadi Ayyad - 2020-2023"
+          "Licence Génie Logiciel - Université Atlas Numérique - 2020-2023"
         ],
         "diplomas": [
           "Licence en Génie Logiciel obtenue en 2023"
@@ -330,7 +330,7 @@
       },
       "diploma": {
         "title": "Licence en Génie Logiciel",
-        "institution": "Université Cadi Ayyad (établissement fictif pour ce scénario)",
+        "institution": "Université Atlas Numérique (établissement fictif pour ce scénario)",
         "graduation_year": 2023,
         "reference": "DEMO-DIP-004"
       },
@@ -349,7 +349,7 @@
         "headline": "Développeuse Python junior",
         "summary": "Jeune diplômée en informatique, avec des projets académiques et une première expérience de développement Python.",
         "education": [
-          "Licence Informatique - Université Sultan Moulay Slimane - 2021-2024"
+          "Licence Informatique - Université Nouvelle Génération - 2021-2024"
         ],
         "diplomas": [
           "Licence en Informatique obtenue en 2024"
@@ -406,7 +406,7 @@
       },
       "diploma": {
         "title": "Licence en Informatique",
-        "institution": "Université Sultan Moulay Slimane (établissement fictif pour ce scénario)",
+        "institution": "Université Nouvelle Génération (établissement fictif pour ce scénario)",
         "graduation_year": 2024,
         "reference": "DEMO-DIP-005"
       },
