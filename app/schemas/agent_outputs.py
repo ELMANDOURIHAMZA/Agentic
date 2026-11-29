@@ -14,13 +14,18 @@ def _clean_list(values: list[str]) -> list[str]:
 class StructuredRequirementsOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    required_degree: str = Field(min_length=1, max_length=300)
+    required_degree: str = Field(default="", max_length=300)
     minimum_experience_years: float = Field(ge=0, le=80)
     required_skills: list[str] = Field(default_factory=list, max_length=100)
     preferred_skills: list[str] = Field(default_factory=list, max_length=100)
     required_certifications: list[str] = Field(default_factory=list, max_length=50)
     languages: list[str] = Field(default_factory=list, max_length=30)
     other_requirements: str = Field(default="", max_length=5000)
+
+    @field_validator("required_degree")
+    @classmethod
+    def clean_required_degree(cls, value: str) -> str:
+        return " ".join(value.split())
 
     @field_validator("required_skills", "preferred_skills", "required_certifications", "languages")
     @classmethod
