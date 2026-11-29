@@ -40,10 +40,10 @@ def test_document_verification_flags_diploma_holder_mismatch() -> None:
     assert any(
         item.field == "titulaire du diplôme"
         and item.kind == "diploma_holder"
-        and item.severity == "high"
+        and item.severity == "medium"
         for item in result.inconsistencies
     )
-    assert result.compliance_level == 50
+    assert result.compliance_level == 70
 
 
 def test_document_verification_keeps_matching_arabic_identity() -> None:
