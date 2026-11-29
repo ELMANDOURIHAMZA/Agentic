@@ -99,7 +99,9 @@ def _significant_tokens(value: str) -> set[str]:
     return {
         token
         for token in _normalized(value).split()
-        if token not in _GENERIC_TOKENS and not token.isdigit() and not _YEAR_PATTERN.fullmatch(token)
+        if token not in _GENERIC_TOKENS
+        and not token.isdigit()
+        and not _YEAR_PATTERN.fullmatch(token)
     }
 
 
