@@ -95,6 +95,8 @@ def test_diploma_surname_is_still_checked_when_first_name_is_missing() -> None:
     result = DocumentVerificationAgent(LLMClient())._compare(input_data, extracted)
 
     assert any(
-        item.field == "titulaire du diplôme" and item.kind == "diploma_holder" and item.severity == "high"
+        item.field == "titulaire du diplôme"
+        and item.kind == "diploma_holder"
+        and item.severity == "high"
         for item in result.inconsistencies
     )
