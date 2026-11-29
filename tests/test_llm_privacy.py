@@ -119,6 +119,8 @@ def test_cv_extraction_redacts_candidate_identity_and_contact_data(llm_env) -> N
             cv_text=(
                 "Nadia Bennani\nEmail: nadia.private@example.test\n"
                 "Téléphone: +212 612 345 678\nDate de naissance: 12/04/1998\n"
+                "Gender: Female\nAge: 29\nNationality: Moroccan\n"
+                "Marital status: Married\nPhoto: portrait.jpg\n"
                 "Compétences: Python, SQL"
             ),
             personal_data_to_redact=["Nadia", "Bennani", "Nadia Bennani"],
@@ -131,6 +133,11 @@ def test_cv_extraction_redacts_candidate_identity_and_contact_data(llm_env) -> N
         "nadia.private@example.test",
         "+212 612 345 678",
         "12/04/1998",
+        "Female",
+        "29",
+        "Moroccan",
+        "Married",
+        "portrait.jpg",
     ):
         assert value not in request
     assert "Python" in request
