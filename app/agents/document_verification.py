@@ -179,10 +179,11 @@ def _append_comparison(
 ) -> float:
     if not document_value or not cv_values:
         inconsistencies.append(
-            DocumentVerificationAgent._missing(
-                field,
-                cv_values[0] if cv_values else None,
-                document_value,
+            InconsistencyOut(
+                field=field,
+                cv_value=cv_values[0] if cv_values else "Non renseigné",
+                document_value=document_value or "Non renseigné",
+                severity="low",
             )
         )
         return 10
