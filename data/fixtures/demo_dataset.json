@@ -1,0 +1,416 @@
+{
+  "dataset_name": "Agentic AI Recruitment - jeu de démonstration académique",
+  "version": 1,
+  "disclaimer": "JEU ENTIEREMENT FICTIF - DOCUMENTS NON VALIDES - USAGE PEDAGOGIQUE UNIQUEMENT",
+  "jobs": [
+    {
+      "key": "data-scientist",
+      "title": "Data Scientist Junior",
+      "description": "Nous recherchons un Data Scientist junior pour préparer et analyser des données, construire des modèles de machine learning, évaluer leurs performances et présenter les résultats à l'équipe produit. Les missions comprennent le nettoyage des données, l'analyse exploratoire, la validation des modèles et la documentation des expériences.",
+      "required_degree": "Master en Data Science, statistiques, intelligence artificielle ou domaine équivalent",
+      "required_experience_years": 1,
+      "required_skills": [
+        "Python",
+        "SQL",
+        "Pandas",
+        "Scikit-learn"
+      ],
+      "preferred_skills": [
+        "MLflow",
+        "FastAPI"
+      ],
+      "required_certifications": [],
+      "languages": [
+        "Français",
+        "Anglais"
+      ],
+      "location": "Casablanca - hybride",
+      "other_requirements": "Capacité à expliquer les choix de modélisation et à documenter les résultats."
+    },
+    {
+      "key": "python-backend",
+      "title": "Développeur Python Backend Junior",
+      "description": "Nous recherchons un développeur Python backend pour concevoir et maintenir des API REST, manipuler une base de données relationnelle, écrire des tests et collaborer avec une équipe de développement. Les missions couvrent la conception d'endpoints, la validation des données, la correction de bugs et la documentation technique.",
+      "required_degree": "Bac+3 minimum en informatique, génie logiciel ou domaine équivalent",
+      "required_experience_years": 1,
+      "required_skills": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "REST API",
+        "Git"
+      ],
+      "preferred_skills": [
+        "Docker",
+        "Pytest",
+        "Linux"
+      ],
+      "required_certifications": [],
+      "languages": [
+        "Français",
+        "Anglais"
+      ],
+      "location": "Casablanca - présentiel",
+      "other_requirements": "Connaissance des principes HTTP et des bonnes pratiques de développement logiciel."
+    }
+  ],
+  "candidates": [
+    {
+      "key": "salma-benali",
+      "first_name": "Salma",
+      "last_name": "Benali",
+      "email": "demo.salma.benali@example.test",
+      "phone": "+212600000101",
+      "birth_date": "1999-04-12",
+      "cin_reference": "DEMO-CIN-001",
+      "job_key": "data-scientist",
+      "cv": {
+        "headline": "Data Scientist junior",
+        "summary": "Profil orienté analyse de données et machine learning. Expérience en préparation de données, entraînement de modèles supervisés et restitution de résultats.",
+        "education": [
+          "Master Data Science - Université Hassan II de Casablanca - 2023-2025"
+        ],
+        "diplomas": [
+          "Master en Data Science obtenu en 2025"
+        ],
+        "experiences": [
+          {
+            "position": "Data Analyst",
+            "employer": "Atlas Insights (entreprise fictive)",
+            "duration_months": 18,
+            "description": "Préparation de jeux de données, analyses exploratoires, requêtes SQL et tableaux de suivi."
+          },
+          {
+            "position": "Stagiaire Machine Learning",
+            "employer": "NovaLab (entreprise fictive)",
+            "duration_months": 6,
+            "description": "Entraînement et évaluation de modèles Scikit-learn sur des données tabulaires."
+          }
+        ],
+        "projects": [
+          {
+            "name": "Prévision du churn",
+            "description": "Comparaison de modèles de classification et analyse des erreurs.",
+            "technologies": [
+              "Python",
+              "Pandas",
+              "Scikit-learn"
+            ]
+          },
+          {
+            "name": "API de prédiction",
+            "description": "Exposition d'un modèle entraîné via une API.",
+            "technologies": [
+              "FastAPI",
+              "Python"
+            ]
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "Pandas",
+          "Scikit-learn",
+          "MLflow",
+          "FastAPI",
+          "Jupyter"
+        ],
+        "certifications": [
+          "Initiation au Machine Learning (certificat fictif)"
+        ],
+        "languages": [
+          "Français",
+          "Anglais"
+        ],
+        "contributions": [
+          "Documentation des expériences et comparaison des métriques."
+        ]
+      },
+      "diploma": {
+        "title": "Master en Data Science",
+        "institution": "Université Hassan II de Casablanca (établissement fictif pour ce scénario)",
+        "graduation_year": 2025,
+        "reference": "DEMO-DIP-001"
+      },
+      "expected_document_check": "consistent"
+    },
+    {
+      "key": "yassine-el-amrani",
+      "first_name": "Yassine",
+      "last_name": "El Amrani",
+      "email": "demo.yassine.elamrani@example.test",
+      "phone": "+212600000102",
+      "birth_date": "1998-09-03",
+      "cin_reference": "DEMO-CIN-002",
+      "job_key": "data-scientist",
+      "cv": {
+        "headline": "Analyste quantitatif / Data Scientist junior",
+        "summary": "Formation en mathématiques appliquées avec expérience en analyse statistique et automatisation de traitements de données.",
+        "education": [
+          "Master Mathématiques appliquées - Université Ibn Tofail - 2022-2024"
+        ],
+        "diplomas": [
+          "Master en Mathématiques appliquées obtenu en 2024"
+        ],
+        "experiences": [
+          {
+            "position": "Analyste de données",
+            "employer": "StatLab (entreprise fictive)",
+            "duration_months": 24,
+            "description": "Analyses statistiques, préparation de données avec Python et extraction SQL."
+          }
+        ],
+        "projects": [
+          {
+            "name": "Analyse de données de ventes",
+            "description": "Analyse descriptive et modèles de régression.",
+            "technologies": [
+              "Python",
+              "Pandas",
+              "SQL"
+            ]
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "Pandas",
+          "Statistiques",
+          "Régression",
+          "Jupyter"
+        ],
+        "certifications": [],
+        "languages": [
+          "Français",
+          "Anglais"
+        ],
+        "contributions": [
+          "Automatisation de rapports statistiques."
+        ]
+      },
+      "diploma": {
+        "title": "Master en Mathématiques appliquées",
+        "institution": "Université Ibn Tofail (établissement fictif pour ce scénario)",
+        "graduation_year": 2024,
+        "reference": "DEMO-DIP-002"
+      },
+      "expected_document_check": "consistent"
+    },
+    {
+      "key": "lina-ait-omar",
+      "first_name": "Lina",
+      "last_name": "Ait Omar",
+      "email": "demo.lina.aitomar@example.test",
+      "phone": "+212600000103",
+      "birth_date": "2000-02-21",
+      "cin_reference": "DEMO-CIN-003",
+      "job_key": "data-scientist",
+      "cv": {
+        "headline": "Data Scientist junior",
+        "summary": "Profil déclarant une spécialisation en Data Science, avec expérience en analyse de données et modélisation.",
+        "education": [
+          "Master Data Science - Institut supérieur de technologie de Casablanca - 2022-2024"
+        ],
+        "diplomas": [
+          "Master en Data Science obtenu en 2024"
+        ],
+        "experiences": [
+          {
+            "position": "Data Analyst junior",
+            "employer": "DataWay (entreprise fictive)",
+            "duration_months": 24,
+            "description": "Nettoyage de données, analyses exploratoires, préparation de variables et visualisation."
+          }
+        ],
+        "projects": [
+          {
+            "name": "Classification de clients",
+            "description": "Préparation des données et évaluation d'un classifieur.",
+            "technologies": [
+              "Python",
+              "Pandas",
+              "Scikit-learn"
+            ]
+          }
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "Pandas",
+          "Scikit-learn",
+          "Matplotlib"
+        ],
+        "certifications": [],
+        "languages": [
+          "Français",
+          "Anglais"
+        ],
+        "contributions": [
+          "Préparation de jeux de données et documentation des résultats."
+        ]
+      },
+      "diploma": {
+        "title": "Licence en Informatique",
+        "institution": "Institut supérieur de technologie de Casablanca (établissement fictif pour ce scénario)",
+        "graduation_year": 2024,
+        "reference": "DEMO-DIP-003"
+      },
+      "expected_document_check": "mismatch",
+      "expected_discrepancy": {
+        "field": "intitule_et_niveau_du_diplome",
+        "cv_value": "Master en Data Science",
+        "document_value": "Licence en Informatique",
+        "explanation": "Le CV déclare un Master en Data Science alors que le diplôme fourni est une Licence en Informatique. Le nom et l'année restent cohérents."
+      }
+    },
+    {
+      "key": "omar-idrissi",
+      "first_name": "Omar",
+      "last_name": "Idrissi",
+      "email": "demo.omar.idrissi@example.test",
+      "phone": "+212600000104",
+      "birth_date": "1997-07-15",
+      "cin_reference": "DEMO-CIN-004",
+      "job_key": "python-backend",
+      "cv": {
+        "headline": "Développeur Python Backend",
+        "summary": "Développeur backend avec expérience dans la conception d'API REST, l'accès aux bases de données et l'écriture de tests automatisés.",
+        "education": [
+          "Licence Génie Logiciel - Université Cadi Ayyad - 2020-2023"
+        ],
+        "diplomas": [
+          "Licence en Génie Logiciel obtenue en 2023"
+        ],
+        "experiences": [
+          {
+            "position": "Développeur Python",
+            "employer": "WebCraft (entreprise fictive)",
+            "duration_months": 24,
+            "description": "Développement d'API REST avec FastAPI, intégration PostgreSQL, revue de code et gestion Git."
+          }
+        ],
+        "projects": [
+          {
+            "name": "API de gestion de commandes",
+            "description": "API REST avec validation des entrées et persistance relationnelle.",
+            "technologies": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL",
+              "Pytest"
+            ]
+          },
+          {
+            "name": "Conteneurisation d'un service",
+            "description": "Environnement local de développement reproductible.",
+            "technologies": [
+              "Docker",
+              "Linux"
+            ]
+          }
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL",
+          "REST API",
+          "Git",
+          "Docker",
+          "Pytest",
+          "Linux"
+        ],
+        "certifications": [],
+        "languages": [
+          "Français",
+          "Anglais"
+        ],
+        "contributions": [
+          "Écriture de tests d'intégration et documentation d'API."
+        ]
+      },
+      "diploma": {
+        "title": "Licence en Génie Logiciel",
+        "institution": "Université Cadi Ayyad (établissement fictif pour ce scénario)",
+        "graduation_year": 2023,
+        "reference": "DEMO-DIP-004"
+      },
+      "expected_document_check": "consistent"
+    },
+    {
+      "key": "nour-ait-lahcen",
+      "first_name": "Nour",
+      "last_name": "Ait Lahcen",
+      "email": "demo.nour.aitlahcen@example.test",
+      "phone": "+212600000105",
+      "birth_date": "2001-11-08",
+      "cin_reference": "DEMO-CIN-005",
+      "job_key": "python-backend",
+      "cv": {
+        "headline": "Développeuse Python junior",
+        "summary": "Jeune diplômée en informatique, avec des projets académiques et une première expérience de développement Python.",
+        "education": [
+          "Licence Informatique - Université Sultan Moulay Slimane - 2021-2024"
+        ],
+        "diplomas": [
+          "Licence en Informatique obtenue en 2024"
+        ],
+        "experiences": [
+          {
+            "position": "Stagiaire développeuse backend",
+            "employer": "CodeStart (entreprise fictive)",
+            "duration_months": 6,
+            "description": "Développement de routes API Python, tests manuels et requêtes PostgreSQL."
+          },
+          {
+            "position": "Projet tutoré développeuse",
+            "employer": "Université (projet académique fictif)",
+            "duration_months": 6,
+            "description": "Réalisation d'un petit service REST avec Git et documentation."
+          }
+        ],
+        "projects": [
+          {
+            "name": "Gestion de bibliothèque",
+            "description": "API simple de gestion de livres et d'emprunts.",
+            "technologies": [
+              "Python",
+              "FastAPI",
+              "PostgreSQL"
+            ]
+          },
+          {
+            "name": "Tests d'API",
+            "description": "Tests de routes et validation de réponses.",
+            "technologies": [
+              "Pytest",
+              "Python"
+            ]
+          }
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL",
+          "Git",
+          "REST API",
+          "Pytest"
+        ],
+        "certifications": [],
+        "languages": [
+          "Français",
+          "Anglais"
+        ],
+        "contributions": [
+          "Rédaction d'une documentation d'installation."
+        ]
+      },
+      "diploma": {
+        "title": "Licence en Informatique",
+        "institution": "Université Sultan Moulay Slimane (établissement fictif pour ce scénario)",
+        "graduation_year": 2024,
+        "reference": "DEMO-DIP-005"
+      },
+      "expected_document_check": "consistent"
+    }
+  ]
+}
