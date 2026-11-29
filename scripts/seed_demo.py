@@ -19,7 +19,6 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 from sqlalchemy import delete, select
 
 from app.config import get_settings
-from app.db import SessionLocal
 from app.models import (
     AnalysisResult,
     Application,
@@ -302,6 +301,8 @@ def _upsert_documents(db: Any, application: Application, candidate: dict[str, An
 
 
 def seed_demo() -> None:
+    from app.db import SessionLocal
+
     dataset = load_dataset()
     validate_dataset(dataset)
     admin_hash = hash_password(DEMO_ADMIN_PASSWORD)
