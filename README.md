@@ -74,12 +74,12 @@ refuse les valeurs d'exemple.
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | PostgreSQL Docker |
 | `SECRET_KEY` | signature des sessions |
 | `APP_ENV` | `development`, `test` ou autre environnement |
-| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | fournisseur LLM (OpenAI recommandé, ou anthropic, gemini, ollama) ; `LLM_BASE_URL` remplace l'URL de base ; aucun appel réseau dans les tests |
+| `LLM_PROVIDER=groq`, `GROQ_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` | API Groq uniquement ; modèle hébergé par Groq par défaut `openai/gpt-oss-120b` ; URL personnalisée facultative |
 | `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | limites d'appel |
 | `WORKFLOW_STALE_TIMEOUT_SECONDS` | délai de récupération d'un run abandonné |
-| `WORKFLOW_MAX_CONCURRENCY` | candidatures analysées en parallèle dans un lot (défaut 2, max 8) |
+| `WORKFLOW_MAX_CONCURRENCY` | nombre maximal de candidatures traitées simultanément (1 à 8, défaut 2) |
 | `SESSION_MAX_AGE_SECONDS` | durée de validité d'une session (défaut 8 h) |
-| `SEED_PASSWORD` | mot de passe du jeu de démonstration (commande `seed-demo` uniquement) |
+| `SEED_PASSWORD` | mot de passe local des comptes fictifs créés par seed-demo (ne pas versionner) |
 | `MATCHING_*_WEIGHT` | six pondérations du score, total 100 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS` | notifications |
 | `ADMIN_NOTIFICATION_EMAIL` | destinataire admin |
@@ -87,18 +87,6 @@ refuse les valeurs d'exemple.
 | `APP_PORT` | port publié par Docker |
 
 `.env.example` ne contient aucun secret réel.
-
-## Données de démonstration fictives
-
-```bash
-export SEED_PASSWORD='Choisir-Un-Mot-De-Passe-Demo!2026'   # jamais versionné
-python -m app.cli seed-demo           # 2 offres, 5 candidats, 5 candidatures, 15 documents
-python -m app.cli generate-fixtures   # écrit les PDF fictifs dans data/fixtures/
-```
-
-Le seed est idempotent et laisse toutes les candidatures « En attente de traitement » :
-aucune analyse n'est lancée. Un dossier contient une incohérence volontaire (Karim Alaoui).
-Scénario complet : [docs/DEMO.md](docs/DEMO.md).
 
 ## Lancement local
 
@@ -134,13 +122,30 @@ Le conteneur applicatif exécute `alembic upgrade head` avant Uvicorn. Les
 uploads sont conservés dans le volume `recruitment_uploads`. La base et ce
 volume ne sont pas supprimés par `docker compose down`.
 
+## Données de démonstration fictives
+
+Après l'installation et l'application des migrations, définir un mot de passe local
+fort dans le fichier .env (variable SEED_PASSWORD), puis exécuter :
+
+\`\`\`powershell
+.\\.venv\\Scripts\\python.exe -m app.cli seed-demo
+.\\.venv\\Scripts\\python.exe -m app.cli generate-fixtures
+\`\`\`
+
+Le seed idempotent crée 2 offres, 5 candidats, 5 candidatures en attente et
+15 documents fictifs. Il ne lance aucun workflow IA. Les documents générés
+sont explicitement fictifs ; ils sont enregistrés dans UPLOAD_DIR pour les
+candidatures et dans data/fixtures/ pour les fichiers de démonstration.
+Un dossier contient une incohérence volontaire entre l'identité du candidat
+et le titulaire du diplôme. Les comptes et mots de passe sont définis localement ;
+aucun mot de passe de démonstration n'est publié dans le dépôt.
+
 ## Données de livraison académique
 
-La livraison académique n'embarque aucun CV, diplôme ou CIN réel : les PDF de
-`data/fixtures/` sont générés par `app/demo_data.py` et portent la mention
-« SPÉCIMEN FICTIF ». Les modules `app/real_data.py` et `app/services/benchmark.py`
-sont des outils d'évaluation locale (bonus) sans commande CLI ni test ; ils ne
-sont pas utilisés par l'application.
+La livraison académique n'embarque aucun CV, diplôme ou CIN réel. Les archives
+personnelles et les offres externes sont conservées hors du workspace de
+livraison. Les commandes d'import et de benchmark de données personnelles ne
+font pas partie de l'interface CLI livrée.
 
 ## Règle de déclenchement IA
 
@@ -160,10 +165,10 @@ passage à `PROCESSING`.
 docker compose config
 ```
 
-Les agents et l'orchestrateur sont testés avec un **transport LLM simulé**
-(`tests/llm_fakes.py`) : aucun réseau ni clé n'est nécessaire. Les tests marqués
-`integration` effectuent de vrais appels au fournisseur configuré uniquement
-lorsque `RUN_REAL_LLM_TESTS=1` est défini (2 tests ignorés par défaut).
+Les tests unitaires du transport Groq utilisent un faux serveur HTTP et ne
+consomment aucun quota. Les tests marqués `integration` effectuent de vrais
+appels à Groq uniquement lorsque `RUN_REAL_LLM_TESTS=1` et `GROQ_API_KEY` sont
+définis. Ils peuvent consommer du quota Groq.
 Ne jamais placer la clé dans Git ou dans les logs.
 
 ## Structure
@@ -174,25 +179,27 @@ app/api/          routes publiques, candidat et admin
 app/models/       modèles SQLAlchemy
 app/orchestration workflow et récupération des runs
 app/services/     stockage, lecture, emails et client LLM
-app/services/llm.py client des fournisseurs LLM réels
+app/services/llm.py client HTTP Groq réel
 migrations/       Alembic
-scripts/          génération des annexes de documentation (prompts, schémas JSON)
+scripts/          outils de maintenance non métier
 tests/            tests unitaires, intégration et sécurité
-docs/             rapport technique, architecture, sécurité, score, démonstration, plan de test
+docs/             architecture, sécurité, démonstration et plan de test
 ```
 
-## Intégration LLM réelle
+## Intégration LLM Groq réelle
 
-Les tests d'intégration sont opt-in et utilisent exclusivement le fournisseur
-configuré dans les variables d'environnement :
+Le projet utilise exclusivement l'API Chat Completions de Groq. Le modèle par défaut `openai/gpt-oss-120b` est hébergé par Groq : le nom du modèle ne signifie pas que le service OpenAI est appelé. Définir `GROQ_API_KEY` dans le fichier `.env` local (ne jamais la commiter) et `LLM_PROVIDER=groq`. Le modèle reste configurable avec `LLM_MODEL`.
+
+Les tests d'intégration sont opt-in et appellent directement Groq :
 
 ```powershell
 $env:RUN_REAL_LLM_TESTS="1"
+$env:LLM_PROVIDER="groq"
 .\.venv\Scripts\python.exe -m pytest -m integration
 ```
 
-Cette commande peut consommer du quota fournisseur. Aucun CV réel n'est inclus
-dans le workspace de livraison.
+Cette commande consomme le quota du compte Groq. Les tests unitaires ne font
+aucun appel réseau. Aucun CV réel n'est inclus dans le workspace de livraison.
 
 ## Limites connues
 
@@ -201,7 +208,5 @@ L'ordre des scores peut varier avec un vrai LLM. La limitation de tentatives de 
 mémoire. Les emails ne sont pas relancés automatiquement après un crash. La
 recherche accent-insensible est en mémoire. Les preuves du matching doivent
 être présentes dans le texte du profil (comparaison insensible à la casse et aux
-accents). Aucun appel à un vrai LLM n'est évalué automatiquement sans clé configurée. Le build
-Docker n'a pas été exécuté dans l'environnement de remise en conformité (voir
-`docs/RAPPORT_TECHNIQUE.md`, section 14). Aucune capture d'écran n'est fournie.
+accents). Aucun appel à Groq n'est effectué par les tests unitaires sans activation explicite des tests d'intégration.
 Les langues sont comptées dans `matching_skills`/`missing_skills`.

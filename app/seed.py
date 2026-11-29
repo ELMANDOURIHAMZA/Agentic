@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.datastructures import Headers
 
+from app.config import get_settings
 from app.demo_data import CANDIDATES, JOBS, documents_for
 from app.models import (
     Application,
@@ -59,7 +60,12 @@ def seed_demo(db: Session, password: str | None = None) -> SeedReport:
 
     Les candidatures restent ``PENDING`` : aucune analyse IA n'est lancée ici.
     """
-    password = password or os.getenv("SEED_PASSWORD", "")
+    configured_password = get_settings().seed_password
+    password = (
+        password
+        or (configured_password.get_secret_value() if configured_password else "")
+        or os.getenv("SEED_PASSWORD", "")
+    )
     if not validate_password_strength(password):
         raise SeedError(
             "SEED_PASSWORD requis : 12 caractères minimum avec majuscule, minuscule, "

@@ -45,10 +45,25 @@ class DocumentVerificationAgentError(RuntimeError):
     """Erreur explicite de l'agent de vérification documentaire."""
 
 
+_ARABIC_FOLD = str.maketrans(
+    {
+        "أ": "ا",
+        "إ": "ا",
+        "آ": "ا",
+        "ٱ": "ا",
+        "ى": "ي",
+        "ة": "ه",
+        "ـ": None,
+    }
+)
+
+
 def _normalized(value: str) -> str:
     decomposed = unicodedata.normalize("NFKD", value)
-    without_accents = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return re.sub(r"[^a-z0-9]+", " ", without_accents.casefold()).strip()
+    without_marks = "".join(char for char in decomposed if not unicodedata.combining(char))
+    folded = without_marks.translate(_ARABIC_FOLD).casefold()
+    # Preserve Arabic and other Unicode letters instead of deleting them.
+    return "".join(char if char.isalnum() else " " for char in folded).strip()
 
 
 def _name_matches(left: str | None, right: str | None) -> bool:
@@ -84,7 +99,7 @@ def _cv_year(profile: ExtractedProfileOut) -> int | None:
 
 
 class DocumentVerificationAgent:
-    """Extrait puis compare les justificatifs au CV sans LLM.
+    """Extrait les justificatifs avec le LLM puis compare les champs par code déterministe.
 
     Barème : base 100 ; -50 par justificatif illisible ou vide ; -10 par
     champ non vérifiable ; identité CIN↔CV et titulaire du diplôme↔candidat :

@@ -14,6 +14,11 @@ Une catégorie sans exigence est exclue du dénominateur puis son poids est
 redistribué proportionnellement entre les catégories ayant une exigence. Elle
 ne vaut donc ni zéro ni 100 par défaut.
 
+Le diplôme est facultatif : lorsque l'offre ne précise aucun diplôme requis,
+l'Agent 1 conserve le champ `required_degree` vide et le Matching Agent exclut
+le critère `degree` du calcul. Son poids est alors redistribué entre les
+critères actifs ; l'absence d'un diplôme exigé ne pénalise donc pas le candidat.
+
 Exemple : exigences obligatoires 40 % à 100 %, expérience 20 % à 50 %,
 diplôme 15 % à 100 %, souhaitées 10 % sans exigence, langues 5 % à 100 %,
 documents 10 % à 80 %. Le poids actif est 90 %. Après redistribution du poids
