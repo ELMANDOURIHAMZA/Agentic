@@ -17,6 +17,54 @@ _PROMPT = (Path(__file__).parent / "prompts" / "document_verification_agent.txt"
     encoding="utf-8"
 )
 _MASKED = "[masqué]"
+_YEAR_PATTERN = re.compile(r"\b(?:19|20)\d{2}\b")
+_DEGREE_LEVELS = {
+    "doctorat",
+    "doctorate",
+    "phd",
+    "master",
+    "msc",
+    "maitrise",
+    "licence",
+    "license",
+    "bachelor",
+    "bsc",
+    "ingenieur",
+    "engineering",
+    "dut",
+    "bts",
+    "deug",
+}
+_GENERIC_TOKENS = {
+    "a",
+    "au",
+    "aux",
+    "avec",
+    "ce",
+    "dans",
+    "de",
+    "des",
+    "du",
+    "en",
+    "et",
+    "etablissement",
+    "fictif",
+    "la",
+    "le",
+    "les",
+    "obtenu",
+    "obtenue",
+    "pour",
+    "scénario",
+    "scenario",
+    "universite",
+    "university",
+    "institut",
+    "institution",
+    "annee",
+    "diplome",
+    "diploma",
+}
 
 
 class DocumentVerificationInput(BaseModel):
@@ -47,6 +95,31 @@ def _normalized(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", without_accents.casefold()).strip()
 
 
+def _significant_tokens(value: str) -> set[str]:
+    return {
+        token
+        for token in _normalized(value).split()
+        if token not in _GENERIC_TOKENS and not token.isdigit() and not _YEAR_PATTERN.fullmatch(token)
+    }
+
+
+def _degree_level(value: str) -> set[str]:
+    return _significant_tokens(value) & _DEGREE_LEVELS
+
+
+def _text_matches(left: str, right: str, *, threshold: float = 0.6) -> bool:
+    left_tokens = _significant_tokens(left)
+    right_tokens = _significant_tokens(right)
+    if not left_tokens or not right_tokens:
+        return False
+    left_levels = left_tokens & _DEGREE_LEVELS
+    right_levels = right_tokens & _DEGREE_LEVELS
+    if left_levels and right_levels and left_levels.isdisjoint(right_levels):
+        return False
+    overlap = len(left_tokens & right_tokens)
+    return overlap / min(len(left_tokens), len(right_tokens)) >= threshold
+
+
 def _name_matches(left: str | None, right: str | None) -> bool:
     if not left or not right:
         return False
@@ -60,25 +133,76 @@ def _mask_number(value: str | None) -> str:
     return f"****{compact[-4:]}" if len(compact) >= 4 else _MASKED
 
 
-def _safe_document_value(value: str | None, sensitive: bool = False) -> str:
-    return _MASKED if sensitive and value else (value or "Non renseigné")
+def _cv_diploma_values(profile: ExtractedProfileOut) -> list[str]:
+    return [value for value in profile.diplomas if value.strip()] or [
+        value for value in profile.education if value.strip()
+    ]
+
+
+def _cv_institution_values(profile: ExtractedProfileOut) -> list[str]:
+    institutions: list[str] = []
+    for education in profile.education:
+        parts = re.split(r"\s+(?:-|–|—)\s+", education)
+        for part in parts:
+            tokens = _significant_tokens(part)
+            if tokens and not (tokens & _DEGREE_LEVELS):
+                institutions.append(part.strip())
+    return institutions or [value for value in profile.education if value.strip()]
 
 
 def _cv_year(profile: ExtractedProfileOut) -> int | None:
-    for value in [*profile.diplomas, *profile.education]:
-        match = re.search(r"\b(19\d{2}|20\d{2})\b", value)
-        if match:
-            return int(match.group(1))
-    return None
+    sources = profile.diplomas or profile.education
+    years = [
+        int(match.group(0))
+        for value in sources
+        for match in _YEAR_PATTERN.finditer(value)
+    ]
+    if not years and profile.diplomas:
+        years = [
+            int(match.group(0))
+            for value in profile.education
+            for match in _YEAR_PATTERN.finditer(value)
+        ]
+    return max(years) if years else None
+
+
+def _append_comparison(
+    inconsistencies: list[InconsistencyOut],
+    *,
+    field: str,
+    cv_values: list[str],
+    document_value: str | None,
+    severity: str = "medium",
+    penalty: float = 20,
+) -> float:
+    if not document_value or not cv_values:
+        inconsistencies.append(
+            DocumentVerificationAgent._missing(
+                field,
+                cv_values[0] if cv_values else None,
+                document_value,
+            )
+        )
+        return 10
+    if any(_text_matches(value, document_value) for value in cv_values):
+        return 0
+    inconsistencies.append(
+        InconsistencyOut(
+            field=field,
+            cv_value=cv_values[0],
+            document_value=document_value,
+            severity=severity,
+        )
+    )
+    return penalty
 
 
 class DocumentVerificationAgent:
-    """Extrait puis compare les justificatifs au CV sans LLM.
+    """Extrait les justificatifs puis compare les champs vérifiables au CV.
 
-    Barème : base 100 ; -50 par justificatif illisible ou vide ; -10 par
-    champ non vérifiable ; -30 pour un nom partiellement divergent ; -50 pour
-    un nom sans correspondance ; -20 pour une année divergente de moins de
-    cinq ans ; -35 au-delà. Le résultat est borné entre 0 et 100.
+    La comparaison est déterministe : identité, intitulé/niveau du diplôme,
+    établissement et année d'obtention. Les champs absents sont signalés comme
+    non vérifiables ; ils ne sont pas présentés comme des incohérences avérées.
     """
 
     def __init__(self, llm_client: LLMClient) -> None:
@@ -150,6 +274,8 @@ class DocumentVerificationAgent:
             ("prénom", cv_identity.first_name, extracted.first_name),
             ("nom", cv_identity.last_name, extracted.last_name),
         ):
+            if data.cin_read_error:
+                continue
             if not cv_value or not document_value:
                 inconsistencies.append(self._missing(field, cv_value, document_value))
                 compliance -= 10
@@ -169,24 +295,49 @@ class DocumentVerificationAgent:
                 )
                 compliance -= 30 if severity == "medium" else 50
 
-        cv_year = _cv_year(data.cv_profile)
-        if cv_year is None or extracted.graduation_year is None:
-            inconsistencies.append(
-                self._missing("année de diplôme", cv_year, extracted.graduation_year)
+        if not data.diploma_read_error:
+            diploma_values = _cv_diploma_values(data.cv_profile)
+            compliance -= _append_comparison(
+                inconsistencies,
+                field="intitulé du diplôme",
+                cv_values=diploma_values,
+                document_value=extracted.diploma_title,
+                severity="high" if extracted.diploma_title and any(
+                    _degree_level(value) and _degree_level(extracted.diploma_title)
+                    and _degree_level(value).isdisjoint(_degree_level(extracted.diploma_title))
+                    for value in diploma_values
+                ) else "medium",
+                penalty=35,
             )
-            compliance -= 10
-        elif cv_year != extracted.graduation_year:
-            gap = abs(cv_year - extracted.graduation_year)
-            severity = "high" if gap >= 5 else "medium"
-            inconsistencies.append(
-                InconsistencyOut(
-                    field="année de diplôme",
-                    cv_value=str(cv_year),
-                    document_value=str(extracted.graduation_year),
-                    severity=severity,
+            institution_values = _cv_institution_values(data.cv_profile)
+            compliance -= _append_comparison(
+                inconsistencies,
+                field="établissement",
+                cv_values=institution_values,
+                document_value=extracted.institution,
+                severity="medium",
+                penalty=20,
+            )
+
+            cv_year = _cv_year(data.cv_profile)
+            if cv_year is None or extracted.graduation_year is None:
+                inconsistencies.append(
+                    self._missing("année de diplôme", cv_year, extracted.graduation_year)
                 )
-            )
-            compliance -= 35 if severity == "high" else 20
+                compliance -= 10
+            elif cv_year != extracted.graduation_year:
+                gap = abs(cv_year - extracted.graduation_year)
+                severity = "high" if gap >= 5 else "medium"
+                inconsistencies.append(
+                    InconsistencyOut(
+                        field="année de diplôme",
+                        cv_value=str(cv_year),
+                        document_value=str(extracted.graduation_year),
+                        severity=severity,
+                    )
+                )
+                compliance -= 35 if severity == "high" else 20
+
         return DocumentVerificationOut(
             diploma_info=diploma_info,
             cin_info=cin_info,
