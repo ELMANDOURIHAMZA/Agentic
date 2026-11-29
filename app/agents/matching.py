@@ -4,7 +4,7 @@ import unicodedata
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.config import get_settings
 from app.schemas.agent_outputs import (
@@ -63,6 +63,11 @@ class SemanticCriterionOut(BaseModel):
     justification: str = Field(default="", max_length=1000)
     evidence: list[str] = Field(default_factory=list, max_length=10)
 
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        return value.strip()
+
 
 class SemanticEvaluationOut(BaseModel):
     criteria: list[SemanticCriterionOut] = Field(default_factory=list, max_length=200)
@@ -74,6 +79,25 @@ class MatchingAgentError(RuntimeError):
 
 # Unification des variantes arabes courantes (alef, ya, ta marbuta) et suppression du tatweel.
 _ARABIC_FOLD = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي", "ة": "ه", "ـ": None})
+_DEGREE_LEVELS = {
+    "doctorat",
+    "doctorate",
+    "phd",
+    "master",
+    "msc",
+    "licence",
+    "license",
+    "bachelor",
+    "bsc",
+    "ingenieur",
+    "dut",
+    "bts",
+    "deug",
+}
+_GENERIC_TOKENS = {
+    "a", "au", "aux", "avec", "de", "des", "du", "en", "et", "la", "le", "les",
+    "ou", "pour", "domaine", "equivalent", "degree", "qualification",
+}
 
 
 def _norm(value: str) -> str:
@@ -84,28 +108,56 @@ def _norm(value: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w+#.]+|_", " ", plain)).strip()
 
 
-def _profile_text(profile: ExtractedProfileOut) -> str:
-    values = [
-        *profile.education,
-        *profile.diplomas,
-        *profile.skills,
-        *profile.certifications,
-        *profile.languages,
-        *profile.professional_contributions,
-        profile.declared_identity.first_name or "",
-        profile.declared_identity.last_name or "",
-    ]
+def _profile_sources(profile: ExtractedProfileOut, kind: str) -> list[str]:
+    if kind == "degree":
+        return [*profile.education, *profile.diplomas]
+    if kind == "language":
+        return list(profile.languages)
+    values = list(profile.skills)
+    values.extend(profile.professional_contributions)
     values.extend(
-        item
-        for experience in profile.experiences
-        for item in (experience.position, experience.employer, str(experience.duration_months))
-    )
-    values.extend(
-        item
+        technology
         for project in profile.projects
-        for item in (project.name, project.description, *project.technologies)
+        for technology in project.technologies
     )
-    return _norm(" ".join(values))
+    values.extend(
+        text
+        for project in profile.projects
+        for text in (project.name, project.description)
+        if text
+    )
+    values.extend(
+        text
+        for experience in profile.experiences
+        for text in (experience.position, experience.employer)
+        if text
+    )
+    return values
+
+
+def _evidence_supports(
+    evidence: str, sources: list[str], *, kind: str, required_value: str
+) -> bool:
+    normalized_evidence = _norm(evidence)
+    if not normalized_evidence or not any(
+        normalized_evidence in _norm(source) for source in sources
+    ):
+        return False
+
+    evidence_tokens = set(normalized_evidence.split())
+    required_tokens = {
+        token
+        for token in _norm(required_value).split()
+        if token not in _GENERIC_TOKENS
+    }
+    if not required_tokens:
+        return True
+    if kind == "degree":
+        expected_levels = required_tokens & _DEGREE_LEVELS
+        if expected_levels:
+            return bool(expected_levels & evidence_tokens)
+        return bool(required_tokens & evidence_tokens)
+    return required_tokens.issubset(evidence_tokens)
 
 
 def _verdict_score(verdict: Verdict) -> float:
@@ -121,14 +173,18 @@ class MatchingAgent:
         safe_profile = data.profile.model_copy(
             update={
                 "declared_identity": data.profile.declared_identity.model_copy(
-                    update={"birth_date": None}
+                    update={"first_name": None, "last_name": None, "birth_date": None}
                 )
             }
         )
+        safe_verification = {
+            "diploma_info": data.document_verification.diploma_info,
+            "compliance_level": data.document_verification.compliance_level,
+        }
         request = (
             f"<exigences>\n{data.requirements.model_dump_json()}\n</exigences>\n"
             f"<profil_non_fiable>\n{safe_profile.model_dump_json(exclude_none=True)}\n</profil_non_fiable>\n"
-            f"<verification>\n{data.document_verification.model_dump_json()}\n</verification>"
+            f"<verification>\n{safe_verification}\n</verification>"
         )
         try:
             semantic = self._llm_client.generate_structured(_PROMPT, request, SemanticEvaluationOut)
@@ -137,9 +193,51 @@ class MatchingAgent:
             raise MatchingAgentError("L'évaluation du matching a échoué.") from exc
         return self._calculate(data, semantic)
 
+    @staticmethod
+    def _expected_semantic_criteria(
+        requirements: StructuredRequirementsOut,
+    ) -> dict[str, tuple[str, str]]:
+        expected: dict[str, tuple[str, str]] = {}
+        if requirements.required_degree.strip():
+            expected["degree"] = ("degree", requirements.required_degree)
+        for value in requirements.required_skills:
+            expected[f"required_skill:{value}"] = ("skill", value)
+        for value in requirements.preferred_skills:
+            expected[f"preferred_skill:{value}"] = ("skill", value)
+        for value in requirements.languages:
+            expected[f"language:{value}"] = ("language", value)
+        return expected
+
+    def _index_evaluations(
+        self, requirements: StructuredRequirementsOut, profile: ExtractedProfileOut,
+        semantic: SemanticEvaluationOut,
+    ) -> dict[str, SemanticCriterionOut]:
+        expected = self._expected_semantic_criteria(requirements)
+        evaluations: dict[str, SemanticCriterionOut] = {}
+        for item in semantic.criteria:
+            key = item.name
+            if key not in expected:
+                raise MatchingAgentError(
+                    f"Identifiant de critère inattendu : {key!r}."
+                )
+            if key in evaluations:
+                raise MatchingAgentError(
+                    f"Identifiant de critère dupliqué : {key!r}."
+                )
+            kind, required_value = expected[key]
+            evaluations[key] = self._verified(item, profile, kind, required_value)
+
+        for key in expected.keys() - evaluations.keys():
+            evaluations[key] = SemanticCriterionOut(
+                name=key,
+                verdict="absent",
+                justification="Critère non évalué par l'agent ; score nul appliqué.",
+                evidence=[],
+            )
+        return evaluations
+
     def _calculate(self, data: MatchingInput, semantic: SemanticEvaluationOut) -> MatchingOut:
-        profile_text = _profile_text(data.profile)
-        evaluations = {item.name: self._verified(item, profile_text) for item in semantic.criteria}
+        evaluations = self._index_evaluations(data.requirements, data.profile, semantic)
         active = self._active_criteria(data.requirements)
         active_total = sum(self._weights[name] for name in active)
         details: list[MatchingCriterionOut] = []
@@ -185,11 +283,21 @@ class MatchingAgent:
         return active
 
     @staticmethod
-    def _verified(item: SemanticCriterionOut, profile_text: str) -> SemanticCriterionOut:
-        if item.verdict != "absent" and not item.evidence:
-            return item.model_copy(update={"verdict": "absent"})
-        normalized = [_norm(evidence) for evidence in item.evidence]
-        if any(not text or text not in profile_text for text in normalized):
+    def _verified(
+        item: SemanticCriterionOut,
+        profile: ExtractedProfileOut,
+        kind: str,
+        required_value: str,
+    ) -> SemanticCriterionOut:
+        if item.verdict == "absent":
+            return item
+        sources = _profile_sources(profile, kind)
+        if not item.evidence or any(
+            not _evidence_supports(
+                evidence, sources, kind=kind, required_value=required_value
+            )
+            for evidence in item.evidence
+        ):
             return item.model_copy(update={"verdict": "absent", "evidence": []})
         return item
 
@@ -261,8 +369,9 @@ class MatchingAgent:
             score = _verdict_score(item.verdict) if item else 0.0
             scores.append(score)
             if score:
-                matching.append(value)
+                if prefix in {"required_skill", "preferred_skill"}:
+                    matching.append(value)
                 evidence.extend(item.evidence if item else [])
-            else:
+            elif prefix in {"required_skill", "preferred_skill"}:
                 missing.append(value)
         return sum(scores) / len(scores), "Moyenne des verdicts par élément.", evidence
