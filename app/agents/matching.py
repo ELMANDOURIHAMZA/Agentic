@@ -211,7 +211,9 @@ class MatchingAgent:
         return expected
 
     def _index_evaluations(
-        self, requirements: StructuredRequirementsOut, profile: ExtractedProfileOut,
+        self,
+        requirements: StructuredRequirementsOut,
+        profile: ExtractedProfileOut,
         semantic: SemanticEvaluationOut,
     ) -> dict[str, SemanticCriterionOut]:
         expected = self._expected_semantic_criteria(requirements)
@@ -219,23 +221,20 @@ class MatchingAgent:
         for item in semantic.criteria:
             key = item.name
             if key not in expected:
-                raise MatchingAgentError(
-                    f"Identifiant de critère inattendu : {key!r}."
-                )
+                raise MatchingAgentError(f"Identifiant de critère inattendu : {key!r}.")
             if key in evaluations:
-                raise MatchingAgentError(
-                    f"Identifiant de critère dupliqué : {key!r}."
-                )
+                raise MatchingAgentError(f"Identifiant de critère dupliqué : {key!r}.")
             kind, required_value = expected[key]
             evaluations[key] = self._verified(item, profile, kind, required_value)
 
-        for key in expected.keys() - evaluations.keys():
-            evaluations[key] = SemanticCriterionOut(
-                name=key,
-                verdict="absent",
-                justification="Critère non évalué par l'agent ; score nul appliqué.",
-                evidence=[],
-            )
+        for key in expected:
+            if key not in evaluations:
+                evaluations[key] = SemanticCriterionOut(
+                    name=key,
+                    verdict="absent",
+                    justification="Critère non évalué par l'agent ; score nul appliqué.",
+                    evidence=[],
+                )
         return evaluations
 
     def _calculate(self, data: MatchingInput, semantic: SemanticEvaluationOut) -> MatchingOut:
