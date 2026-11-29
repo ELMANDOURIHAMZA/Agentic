@@ -7,7 +7,7 @@ from app.orchestration import workflow
 
 def test_run_batch_executes_applications_concurrently(monkeypatch) -> None:
     settings = get_settings()
-    monkeypatch.setattr(settings, "workflow_batch_concurrency", 3)
+    monkeypatch.setattr(settings, "workflow_max_concurrency", 3)
     state_lock = threading.Lock()
     active = 0
     maximum_active = 0
