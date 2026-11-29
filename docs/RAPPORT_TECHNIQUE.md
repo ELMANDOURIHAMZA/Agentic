@@ -281,7 +281,7 @@ Le jeu de démonstration est entièrement fictif (numéros `ZZ00000x`, mention �
 
 ## 13. Tests réellement exécutés
 
-Exécution du 29/11/2026 dans GitHub Actions (Ubuntu, Python 3.13, PostgreSQL 16), sur le commit `8918b97212f66501f4b1c8a62bd4fa8d20b0bacf` :
+Exécution du 29/11/2026 dans GitHub Actions (Ubuntu, Python 3.13, PostgreSQL 16), sur le commit `6b73ae2303d6a13abc30c0004a6c1d00a134c52f` :
 
 | Vérification | Résultat |
 |---|---|
