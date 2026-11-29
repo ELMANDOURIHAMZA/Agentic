@@ -254,3 +254,89 @@ def test_matching_request_does_not_send_candidate_identity_to_llm() -> None:
     assert "Hamza" not in llm.input_data
     assert "El Mandouri" not in llm.input_data
     assert "cin_info" not in llm.input_data
+
+
+def test_admin_detail_displays_extracted_experiences_and_diploma() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.db import SessionLocal
+    from app.main import app
+    from app.models import (
+        Application,
+        ApplicationStatus,
+        DocumentVerification,
+        ExtractedProfile,
+        Job,
+        JobStatus,
+        User,
+        UserRole,
+    )
+    from app.security.auth import hash_password
+    from tests.helpers import _admin, _login
+
+    with SessionLocal() as db:
+        job = Job(
+            title="Offre académique",
+            description="Offre créée pour vérifier l'affichage du profil extrait.",
+            status=JobStatus.PUBLISHED,
+        )
+        candidate = User(
+            first_name="Lina",
+            last_name="Ait Omar",
+            email="academic-view@example.test",
+            password_hash=hash_password("StrongPassword!123"),
+            role=UserRole.CANDIDATE,
+        )
+        db.add_all([job, candidate])
+        db.flush()
+        application = Application(
+            candidate_id=candidate.id,
+            job_id=job.id,
+            status=ApplicationStatus.COMPLETED,
+        )
+        db.add(application)
+        db.flush()
+        db.add(
+            ExtractedProfile(
+                application_id=application.id,
+                data={
+                    "education": ["Master Data Science - Institut Numérique de Casablanca"],
+                    "diplomas": ["Master en Data Science obtenu en 2024"],
+                    "experiences": [
+                        {
+                            "position": "Data Analyst junior",
+                            "employer": "DataWay (entreprise fictive)",
+                            "duration_months": 24,
+                        }
+                    ],
+                },
+            )
+        )
+        db.add(
+            DocumentVerification(
+                application_id=application.id,
+                data={
+                    "compliance_level": 80,
+                    "diploma_info": {
+                        "title": "Licence en Informatique",
+                        "institution": "Institut Numérique de Casablanca",
+                        "graduation_year": "2024",
+                    },
+                    "inconsistencies": [],
+                },
+            )
+        )
+        application_id = application.id
+        db.commit()
+
+    client = TestClient(app)
+    _login(client, _admin())
+    response = client.get(f"/admin/applications/{application_id}")
+
+    assert response.status_code == 200
+    assert "Formation déclarée" in response.text
+    assert "Master Data Science" in response.text
+    assert "Data Analyst junior" in response.text
+    assert "DataWay (entreprise fictive)" in response.text
+    assert "Licence en Informatique" in response.text
+    assert "Institut Numérique de Casablanca" in response.text
