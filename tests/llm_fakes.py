@@ -62,8 +62,6 @@ class FakeLLM:
             return {}
         if name == "ExtractedProfileOut" and "FORMATION :" in text:
             return parse_cv(text)
-        if name == "VerificationExtractionOut" and "N° CIN" in text:
-            return parse_documents(text)
         if name == "ExtractedProfileOut":
             return {
                 "education": ["Master en informatique, Université Atlas, 2020"],
@@ -75,16 +73,13 @@ class FakeLLM:
                 "languages": ["Français", "Anglais"],
                 "declared_identity": {"first_name": "Amina", "last_name": "Benali"},
             }
-        if name == "VerificationExtractionOut":
+        if name == "DiplomaFactsOut":
+            diploma = between(text, "document_diplome_non_fiable")
+            year = _field(diploma, "Année d'obtention")
             return {
-                "first_name": "Amina",
-                "last_name": "Benali",
-                "diploma_holder_first_name": "Amina",
-                "diploma_holder_last_name": "Benali",
-                "diploma_title": "Master en informatique",
-                "institution": "Université Atlas",
-                "graduation_year": 2020,
-                "cin_number": "ZZ000000",
+                "diploma_title": _field(diploma, "a obtenu le diplôme") or "Master en informatique",
+                "institution": _field(diploma, "Établissement") or "Université Atlas",
+                "graduation_year": int(year) if year and year.isdigit() else 2020,
             }
         if name == "SemanticEvaluationOut":
             requirements = StructuredRequirementsOut.model_validate_json(between(text, "exigences"))
@@ -113,7 +108,7 @@ class FakeLLM:
             verification = json.loads(between(text, "verification"))
             return {
                 "strengths": ["Profil cohérent avec l'offre."],
-                "gaps": matching["missing_skills"],
+                "gaps": matching["missing_skills"] + matching.get("missing_certifications", []),
                 "inconsistencies": [
                     f"{i['field']}: {i['cv_value']} / {i['document_value']}"
                     for i in verification["inconsistencies"]
@@ -131,11 +126,6 @@ def _field(text: str, label: str) -> str | None:
 
 def parse_cv(text: str) -> dict[str, Any]:
     """Lit un CV fictif du jeu de démonstration (le vrai LLM fait ce travail en production)."""
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    name_line = next(
-        line for line in lines if re.fullmatch(r"[A-ZÉ][a-zéèï]+ [A-ZÉ][a-zéèï]+", line)
-    )
-    first, _, last = name_line.partition(" ")
     education = _field(text, "FORMATION")
     experience = _field(text, "EXPÉRIENCE")
     out: dict[str, Any] = {
@@ -145,7 +135,8 @@ def parse_cv(text: str) -> dict[str, Any]:
         else [],
         "skills": [s.strip() for s in (_field(text, "COMPÉTENCES") or "").split(",") if s.strip()],
         "languages": [s.strip() for s in (_field(text, "LANGUES") or "").split(",") if s.strip()],
-        "declared_identity": {"first_name": first, "last_name": last},
+        # The production CV agent extracts identity locally; the fake LLM must not infer it.
+        "declared_identity": {"first_name": None, "last_name": None},
     }
     if experience:
         position, employer, duration = [part.strip() for part in experience.split(",")]

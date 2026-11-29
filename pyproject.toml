@@ -29,6 +29,7 @@ dependencies = [
     "pytesseract==0.3.13",
     "pillow>=11",
     "pypdfium2>=4",
+    "cryptography>=44,<51",
 ]
 
 [project.optional-dependencies]

@@ -7,6 +7,7 @@ from fastapi import HTTPException, UploadFile, status
 
 from app.config import get_settings
 from app.models.enums import DocumentType
+from app.services.document_crypto import encrypt_document_bytes
 
 _CHUNK_SIZE = 1024 * 1024
 _ALLOWED: dict[DocumentType, dict[str, tuple[str, ...]]] = {
@@ -62,12 +63,11 @@ def _validate_metadata(upload: UploadFile, document_type: DocumentType) -> str:
     return extension
 
 
-def _write_chunks(source: BinaryIO, destination: BinaryIO, max_bytes: int, header: bytes) -> int:
-    size = 0
-    first_chunk = header
+def _read_chunks(source: BinaryIO, max_bytes: int, header: bytes) -> bytes:
+    content = bytearray(header)
+    size = len(header)
     while True:
-        chunk = first_chunk if first_chunk else source.read(_CHUNK_SIZE)
-        first_chunk = b""
+        chunk = source.read(_CHUNK_SIZE)
         if not chunk:
             break
         size += len(chunk)
@@ -76,8 +76,8 @@ def _write_chunks(source: BinaryIO, destination: BinaryIO, max_bytes: int, heade
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail="Fichier trop volumineux.",
             )
-        destination.write(chunk)
-    return size
+        content.extend(chunk)
+    return bytes(content)
 
 
 def store_upload(upload: UploadFile, document_type: DocumentType) -> tuple[Path, str, str, int]:
@@ -90,15 +90,24 @@ def store_upload(upload: UploadFile, document_type: DocumentType) -> tuple[Path,
             detail="La signature du fichier ne correspond pas à son extension.",
         )
     root = Path(get_settings().upload_dir).resolve()
-    root.mkdir(parents=True, exist_ok=True)
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    root.chmod(0o700)
     generated = f"{uuid.uuid4().hex}{extension}"
     target = (root / generated).resolve()
     if root not in target.parents:
         raise HTTPException(status_code=400, detail="Chemin de stockage invalide.")
     max_bytes = get_settings().max_upload_mb * 1024 * 1024
+    if len(header) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Fichier trop volumineux.",
+        )
     try:
-        with target.open("wb") as destination:
-            size = _write_chunks(upload.file, destination, max_bytes, header)
+        plaintext = _read_chunks(upload.file, max_bytes, header)
+        encrypted = encrypt_document_bytes(plaintext)
+        target.write_bytes(encrypted)
+        target.chmod(0o600)
+        size = len(plaintext)
     except Exception:
         target.unlink(missing_ok=True)
         raise

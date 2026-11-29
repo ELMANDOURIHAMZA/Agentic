@@ -58,6 +58,8 @@ class AnalysisResult(Base):
     score_details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     matching_skills: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
     missing_skills: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
+    matching_certifications: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
+    missing_certifications: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
     report: Mapped[str] = mapped_column(Text, nullable=False)
     analyzed_at: Mapped[datetime] = timestamp_column()
     application: Mapped["Application"] = relationship(back_populates="analysis_result")

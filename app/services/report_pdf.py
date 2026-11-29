@@ -35,6 +35,8 @@ def build_report_pdf(
     report: dict[str, Any] | None,
     review_reasons: list[str],
     generated_at: datetime,
+    matching_certifications: list[str] | None = None,
+    missing_certifications: list[str] | None = None,
 ) -> bytes:
     styles = getSampleStyleSheet()
     body = ParagraphStyle("body", parent=styles["BodyText"], fontSize=9.5, leading=13)
@@ -90,6 +92,10 @@ def build_report_pdf(
     story += _bullets(matching_skills, body)
     story.append(_p("Compétences manquantes", h2))
     story += _bullets(missing_skills, body)
+    story.append(_p("Certifications obligatoires correspondantes", h2))
+    story += _bullets(matching_certifications or [], body)
+    story.append(_p("Certifications obligatoires manquantes", h2))
+    story += _bullets(missing_certifications or [], body)
 
     story.append(_p("Cohérence des documents", h2))
     if verification:

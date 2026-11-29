@@ -38,7 +38,7 @@ PASSWORD = "StrongPassword!123"
 STEP_OF = {
     "StructuredRequirementsOut": "job_requirements",
     "ExtractedProfileOut": "cv_extraction",
-    "VerificationExtractionOut": "document_verification",
+    "DiplomaFactsOut": "document_verification",
     "SemanticEvaluationOut": "matching",
     "ReportOut": "report",
 }
@@ -162,8 +162,8 @@ def test_agents_1_and_2_run_in_parallel_and_others_follow_dependencies(demo) -> 
     application, error = execute(demo["amina.benali"], fake)
     assert error is None and application.status == ApplicationStatus.COMPLETED
     window = {name: (start, end) for name, start, end in fake.calls}
-    assert window["VerificationExtractionOut"][0] >= window["ExtractedProfileOut"][1]
-    assert window["SemanticEvaluationOut"][0] >= window["VerificationExtractionOut"][1]
+    assert window["DiplomaFactsOut"][0] >= window["ExtractedProfileOut"][1]
+    assert window["SemanticEvaluationOut"][0] >= window["DiplomaFactsOut"][1]
     assert window["SemanticEvaluationOut"][0] >= window["StructuredRequirementsOut"][1]
     assert window["ReportOut"][0] >= window["SemanticEvaluationOut"][1]
 
@@ -178,7 +178,7 @@ def test_results_are_transmitted_between_agents(demo) -> None:
     execute(demo["amina.benali"], FakeLLM({"ReportOut": spy}))
     text = seen["input"]
     assert "<matching>" in text and '"global_score":100.0' in text.replace(" ", "")
-    assert "Amina" in text and "ZZ000001" not in text and "01/01/1990" not in text
+    assert "Amina" not in text and "ZZ000001" not in text and "01/01/1990" not in text
 
 
 @pytest.mark.parametrize("schema", list(STEP_OF))
@@ -269,7 +269,7 @@ def test_batch_runs_with_bounded_parallelism_and_isolates_failures(demo) -> None
     original = fake.__call__
 
     def selective(provider: str, request: dict[str, Any], timeout: float) -> Any:
-        if "Omar" in request["input"] and request["schema"].get("title") == "ReportOut":
+        if '"Word"' in request["input"] and request["schema"].get("title") == "ReportOut":
             raise RuntimeError("échec isolé")
         return original(provider, request, timeout)
 

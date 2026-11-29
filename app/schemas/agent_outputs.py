@@ -133,8 +133,12 @@ class MatchingOut(BaseModel):
     criteria: list[MatchingCriterionOut] = Field(default_factory=list, max_length=50)
     matching_skills: list[str] = Field(default_factory=list, max_length=100)
     missing_skills: list[str] = Field(default_factory=list, max_length=100)
+    matching_certifications: list[str] = Field(default_factory=list, max_length=50)
+    missing_certifications: list[str] = Field(default_factory=list, max_length=50)
 
-    @field_validator("matching_skills", "missing_skills")
+    @field_validator(
+        "matching_skills", "missing_skills", "matching_certifications", "missing_certifications"
+    )
     @classmethod
     def clean_lists(cls, values: list[str]) -> list[str]:
         if any(len(value) > 200 for value in values):

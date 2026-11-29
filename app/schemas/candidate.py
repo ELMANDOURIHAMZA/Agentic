@@ -29,6 +29,8 @@ class CandidateResultView(BaseModel):
     global_score: float
     matching_skills: list[str]
     missing_skills: list[str]
+    matching_certifications: list[str] = Field(default_factory=list)
+    missing_certifications: list[str] = Field(default_factory=list)
     compliance_summary: str
 
 
@@ -43,6 +45,8 @@ def build_candidate_view(
     missing_skills: list[str],
     compliance_level: float | None,
     has_inconsistencies: bool,
+    matching_certifications: list[str] | None = None,
+    missing_certifications: list[str] | None = None,
 ) -> CandidateResultView:
     """Vue candidat : jamais le détail des incohérences ni le rapport complet."""
     compliant = compliance_level is not None and compliance_level >= 80 and not has_inconsistencies
@@ -50,5 +54,7 @@ def build_candidate_view(
         global_score=global_score,
         matching_skills=[str(value) for value in matching_skills],
         missing_skills=[str(value) for value in missing_skills],
+        matching_certifications=[str(value) for value in (matching_certifications or [])],
+        missing_certifications=[str(value) for value in (missing_certifications or [])],
         compliance_summary=COMPLIANT_SUMMARY if compliant else TO_CONFIRM_SUMMARY,
     )

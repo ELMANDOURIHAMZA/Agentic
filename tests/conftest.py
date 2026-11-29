@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UPLOAD_ROOT = Path(mkdtemp(prefix="recruitment-test-uploads-"))
 os.environ["UPLOAD_DIR"] = str(UPLOAD_ROOT)
 os.environ["SMTP_HOST"] = ""
+os.environ["DOCUMENT_ENCRYPTION_KEY"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 TEST_DATABASE_URL = (
     "postgresql+psycopg://recruitment_user:change-me@localhost:5432/recruitment_test"
 )

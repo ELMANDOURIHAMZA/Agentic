@@ -105,9 +105,9 @@ class ReportAgent:
             for item in verification.inconsistencies
         ]
         diploma_info = dict(verification.diploma_info)
-        for field in ("holder_first_name", "holder_last_name"):
+        for field in ("holder", "holder_first_name", "holder_last_name"):
             if diploma_info.get(field):
-                diploma_info[field] = "[masqué]"
+                diploma_info[field] = "[identité masquée]"
         cin_info = dict(verification.cin_info)
         for field in ("first_name", "last_name", "birth_date", "cin_number"):
             if cin_info.get(field):

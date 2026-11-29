@@ -9,7 +9,11 @@ import json
 from pathlib import Path
 
 from app.agents.cv_extraction import CVExtractionInput
-from app.agents.document_verification import DocumentVerificationInput, VerificationExtractionOut
+from app.agents.document_verification import (
+    DiplomaFactsOut,
+    DocumentVerificationInput,
+    VerificationExtractionOut,
+)
 from app.agents.job_requirement import JobRequirementInput
 from app.agents.matching import MatchingInput, SemanticEvaluationOut
 from app.agents.report import ReportInput
@@ -32,7 +36,8 @@ PROMPTS = [
 SCHEMAS = [
     ("Agent 1", JobRequirementInput, StructuredRequirementsOut),
     ("Agent 2", CVExtractionInput, ExtractedProfileOut),
-    ("Agent 3 (extraction LLM)", DocumentVerificationInput, VerificationExtractionOut),
+    ("Agent 3 (extraction LLM)", DocumentVerificationInput, DiplomaFactsOut),
+    ("Agent 3 (reconstruction locale)", DocumentVerificationInput, VerificationExtractionOut),
     ("Agent 3 (sortie finale)", DocumentVerificationInput, DocumentVerificationOut),
     ("Agent 4 (réponse LLM)", MatchingInput, SemanticEvaluationOut),
     ("Agent 4 (sortie finale)", MatchingInput, MatchingOut),

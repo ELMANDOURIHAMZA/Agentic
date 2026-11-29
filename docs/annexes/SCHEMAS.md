@@ -614,131 +614,38 @@ Toutes les sorties utilisent `extra="forbid"` : un champ inattendu est rejeté.
 }
 ```
 
-### Sortie : `VerificationExtractionOut`
+### Sortie : `DiplomaFactsOut`
 
 ```json
 {
+  "additionalProperties": false,
   "properties": {
-    "first_name": {
-      "anyOf": [
-        {
-          "maxLength": 100,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "First Name"
-    },
-    "last_name": {
-      "anyOf": [
-        {
-          "maxLength": 100,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Last Name"
-    },
-    "birth_date": {
-      "anyOf": [
-        {
-          "maxLength": 30,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Birth Date"
-    },
-    "cin_number": {
-      "anyOf": [
-        {
-          "maxLength": 100,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Cin Number"
-    },
-    "diploma_holder_first_name": {
-      "anyOf": [
-        {
-          "maxLength": 100,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Diploma Holder First Name"
-    },
-    "diploma_holder_last_name": {
-      "anyOf": [
-        {
-          "maxLength": 100,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Diploma Holder Last Name"
-    },
     "diploma_title": {
       "anyOf": [
-        {
-          "maxLength": 300,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+        {"maxLength": 300, "type": "string"},
+        {"type": "null"}
       ],
       "default": null,
       "title": "Diploma Title"
     },
     "institution": {
       "anyOf": [
-        {
-          "maxLength": 300,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
+        {"maxLength": 300, "type": "string"},
+        {"type": "null"}
       ],
       "default": null,
       "title": "Institution"
     },
     "graduation_year": {
       "anyOf": [
-        {
-          "maximum": 2100,
-          "minimum": 1900,
-          "type": "integer"
-        },
-        {
-          "type": "null"
-        }
+        {"maximum": 2100, "minimum": 1900, "type": "integer"},
+        {"type": "null"}
       ],
       "default": null,
       "title": "Graduation Year"
     }
   },
-  "title": "VerificationExtractionOut",
+  "title": "DiplomaFactsOut",
   "type": "object"
 }
 ```

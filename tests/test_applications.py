@@ -91,7 +91,12 @@ def test_complete_application_is_pending_without_workflow() -> None:
         assert application is not None
         assert application.status == ApplicationStatus.PENDING
         assert db.scalar(select(func.count()).select_from(WorkflowRun)) == 0
-        assert db.scalar(select(func.count()).select_from(Document)) == 3
+        documents = list(db.scalars(select(Document)))
+        assert len(documents) == 3
+        assert all(
+            Path(item.stored_path).read_bytes().startswith(b"AGENTIC-DOC-ENC1:")
+            for item in documents
+        )
 
 
 def test_missing_bad_and_large_files_are_rejected_and_cleaned() -> None:
@@ -150,6 +155,7 @@ def test_document_access_owner_admin_other_candidate_and_anonymous() -> None:
     assert document_id is not None
     downloaded = owner.get(f"/documents/{document_id}")
     assert downloaded.status_code == 200
+    assert downloaded.content.startswith(b"%PDF-1.7")
     assert downloaded.headers["x-content-type-options"] == "nosniff"
     assert "attachment" in downloaded.headers["content-disposition"]
     other = TestClient(app)

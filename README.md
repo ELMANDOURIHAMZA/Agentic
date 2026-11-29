@@ -25,6 +25,9 @@ la décision ; la décision finale reste humaine.
 - espace admin des candidatures avec lancement explicite, polling et rapports ;
 - import local de CV depuis une archive dataset, sans copie des données dans Git ;
 - modification d'une offre brouillon ou publiée (pas clôturée) ;
+- matching : certifications obligatoires évaluées dans la même pondération de 40 % que les compétences obligatoires ; les certifications acquises et manquantes sont affichées séparément ;
+- confidentialité LLM : CV expurgé localement des identités connues/coordonnées, identité CIN et titulaire du diplôme extraites localement ; le texte CIN n'est jamais transmis à Groq ;
+- stockage : fichiers téléversés chiffrés avec Fernet sur disque, déchiffrés uniquement en mémoire pour traitement ou téléchargement autorisé ;
 - bonus : classement des candidats par offre (`/admin/jobs/{id}/ranking`),
   tableau de bord statistique (`/admin/dashboard`), export PDF du rapport
   (`/admin/applications/{id}/report.pdf`), traitement par lot, évaluation avec
@@ -62,7 +65,15 @@ py -3.13 -m venv .venv
 Copy-Item .env.example .env
 ```
 
-Adapter `.env` avec des valeurs locales. En dehors du développement,
+Adapter `.env` avec des valeurs locales. Générer la clé de chiffrement puis
+copier sa valeur dans `DOCUMENT_ENCRYPTION_KEY` :
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli generate-encryption-key
+```
+
+Conserver cette clé dans un gestionnaire sécurisé et faire une sauvegarde :
+sans elle, les documents chiffrés sont irrécupérables. En dehors du développement,
 `SECRET_KEY` et `POSTGRES_PASSWORD` doivent être remplacés ; l'application
 refuse les valeurs d'exemple.
 
@@ -84,6 +95,7 @@ refuse les valeurs d'exemple.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS` | notifications |
 | `ADMIN_NOTIFICATION_EMAIL` | destinataire admin |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | stockage et taille des fichiers |
+| `DOCUMENT_ENCRYPTION_KEY` | clé Fernet locale pour chiffrer les fichiers téléversés (ne jamais versionner ni perdre) |
 | `APP_PORT` | port publié par Docker |
 
 `.env.example` ne contient aucun secret réel.
@@ -92,6 +104,7 @@ refuse les valeurs d'exemple.
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.cli encrypt-existing-documents  # une fois pour convertir les anciens uploads
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
@@ -118,9 +131,10 @@ curl http://127.0.0.1:8000/health
 docker compose down
 ```
 
-Le conteneur applicatif exécute `alembic upgrade head` avant Uvicorn. Les
-uploads sont conservés dans le volume `recruitment_uploads`. La base et ce
-volume ne sont pas supprimés par `docker compose down`.
+Le conteneur applicatif exécute `alembic upgrade head` avant Uvicorn. Le fichier
+`.env` doit contenir `DOCUMENT_ENCRYPTION_KEY` avant le premier téléversement.
+Les uploads chiffrés sont conservés dans le volume `recruitment_uploads`. La base
+et ce volume ne sont pas supprimés par `docker compose down`.
 
 ## Données de démonstration fictives
 
@@ -209,4 +223,5 @@ mémoire. Les emails ne sont pas relancés automatiquement après un crash. La
 recherche accent-insensible est en mémoire. Les preuves du matching doivent
 être présentes dans le texte du profil (comparaison insensible à la casse et aux
 accents). Aucun appel à Groq n'est effectué par les tests unitaires sans activation explicite des tests d'intégration.
-Les langues sont comptées dans `matching_skills`/`missing_skills`.
+Les langues sont comptées dans les éléments de compétences affichés ; les certifications obligatoires disposent de listes dédiées dans les résultats.
+La redaction locale des informations personnelles est heuristique et doit être revue avant tout usage réel ; seules des pièces fictives sont prévues pour la démonstration.

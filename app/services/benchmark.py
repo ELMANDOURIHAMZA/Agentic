@@ -45,6 +45,19 @@ class BenchmarkSummary(BaseModel):
     model: str
 
 
+def _privacy_safe_extraction(profile: Any) -> dict[str, Any]:
+    """Remove locally extracted identity before persisting benchmark output."""
+    payload = profile.model_dump(mode="json")
+    identity = payload.get("declared_identity")
+    if isinstance(identity, dict):
+        payload["declared_identity"] = {
+            "first_name": None,
+            "last_name": None,
+            "birth_date": None,
+        }
+    return payload
+
+
 def _metric(predicted: set[str], expected: set[str], count: int) -> BenchmarkMetrics:
     true_positive = len(predicted & expected)
     precision = true_positive / len(predicted) if predicted else 0.0
@@ -119,15 +132,16 @@ def benchmark_profiles(
             "model": model,
             "started_at": datetime.now(UTC).isoformat(),
         }
-        profile.provenance = {
-            **profile.provenance,
-            "benchmark": benchmark_metadata,
-        }
+        provenance = dict(profile.provenance or {})
+        # Drop any cache from older runs; it may contain unredacted identity values.
+        provenance.pop("extraction", None)
+        profile.provenance = {**provenance, "benchmark": benchmark_metadata}
+        # Never keep the raw CV text in a plaintext database column.
+        profile.extracted_text = None
         try:
             text = read_document(profile.stored_path)
-            profile.extracted_text = text
             extracted = CVExtractionAgent(client).run(CVExtractionInput(cv_text=text))
-            payload = extracted.model_dump(mode="json")
+            payload = _privacy_safe_extraction(extracted)
             profile.extraction_status = ImportedProfileStatus.EXTRACTED
             results[profile.id] = payload
             profile.provenance = {

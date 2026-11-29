@@ -3,7 +3,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.agent_outputs import (
     DocumentVerificationOut,
@@ -11,6 +11,7 @@ from app.schemas.agent_outputs import (
     InconsistencyOut,
 )
 from app.services.llm import LLMClient, LLMError
+from app.services.privacy import redact_personal_data
 
 logger = logging.getLogger(__name__)
 _PROMPT = (Path(__file__).parent / "prompts" / "document_verification_agent.txt").read_text(
@@ -27,13 +28,22 @@ class DocumentVerificationInput(BaseModel):
     cin_read_error: str | None = Field(default=None, max_length=300)
 
 
+class DiplomaFactsOut(BaseModel):
+    """Only non-identifying academic facts are sent to the external LLM."""
+
+    model_config = ConfigDict(extra="forbid")
+    diploma_title: str | None = Field(default=None, max_length=300)
+    institution: str | None = Field(default=None, max_length=300)
+    graduation_year: int | None = Field(default=None, ge=1900, le=2100)
+
+
 class VerificationExtractionOut(BaseModel):
-    # Identité lue sur la CIN
+    """Internal result; identity fields are extracted locally, never by the LLM."""
+
     first_name: str | None = Field(default=None, max_length=100)
     last_name: str | None = Field(default=None, max_length=100)
     birth_date: str | None = Field(default=None, max_length=30)
     cin_number: str | None = Field(default=None, max_length=100)
-    # Titulaire lu sur le diplôme
     diploma_holder_first_name: str | None = Field(default=None, max_length=100)
     diploma_holder_last_name: str | None = Field(default=None, max_length=100)
     diploma_title: str | None = Field(default=None, max_length=300)
@@ -43,6 +53,44 @@ class VerificationExtractionOut(BaseModel):
 
 class DocumentVerificationAgentError(RuntimeError):
     """Erreur explicite de l'agent de vérification documentaire."""
+
+
+def _labelled_value(text: str | None, labels: tuple[str, ...]) -> str | None:
+    if not text:
+        return None
+    alternatives = "|".join(labels)
+    pattern = re.compile(rf"^\s*(?:{alternatives})\s*[:：-]\s*(.+?)\s*$", re.IGNORECASE)
+    for line in text.splitlines():
+        match = pattern.match(line.strip())
+        if match:
+            value = match.group(1).strip()
+            return value or None
+    return None
+
+
+def _local_identity(text: str | None) -> dict[str, str | None]:
+    """Read explicitly labelled identity fields on-device, never through Groq."""
+    return {
+        "first_name": _labelled_value(
+            text, (r"pr[ée]nom", r"first\s+name", r"given\s+name", "الاسم الشخصي", "الإسم الشخصي")
+        ),
+        "last_name": _labelled_value(
+            text,
+            (r"nom", r"last\s+name", r"surname", r"family\s+name", "الاسم العائلي", "اسم العائلة"),
+        ),
+        "birth_date": _labelled_value(
+            text, (r"date\s+de\s+naissance", r"birth\s+date", r"dob", "تاريخ الميلاد")
+        ),
+        "cin_number": _labelled_value(
+            text,
+            (
+                r"n[°ºo]?\s*cin",
+                r"cin(?:\s*(?:number|no\.?|n[°ºo]))?",
+                r"national\s+id",
+                "رقم البطاقة الوطنية",
+            ),
+        ),
+    }
 
 
 _ARABIC_FOLD = str.maketrans(
@@ -118,17 +166,44 @@ class DocumentVerificationAgent:
             data.diploma_read_error = "Document vide."
         if not data.cin_text and not data.cin_read_error:
             data.cin_read_error = "Document vide."
+        known_identity = [
+            data.cv_profile.declared_identity.first_name or "",
+            data.cv_profile.declared_identity.last_name or "",
+        ]
+        diploma_identity = _local_identity(data.diploma_text)
+        cin_identity = _local_identity(data.cin_text)
+        diploma_private_values = [
+            diploma_identity["first_name"] or "",
+            diploma_identity["last_name"] or "",
+            " ".join(
+                value
+                for value in (diploma_identity["first_name"], diploma_identity["last_name"])
+                if value
+            ),
+        ]
+        safe_diploma = redact_personal_data(
+            data.diploma_text or "", known_identity + diploma_private_values
+        )
         input_data = (
-            "<document_diplome>\n"
-            f"{data.diploma_text or '[document indisponible]'}\n"
-            "</document_diplome>\n"
+            "<document_diplome_non_fiable>\n"
+            f"{safe_diploma or '[document indisponible]'}\n"
+            "</document_diplome_non_fiable>\n"
             "<document_cin>\n"
-            f"{data.cin_text or '[document indisponible]'}\n"
+            "[Contenu confidentiel traité localement ; aucun texte de CIN transmis.]\n"
             "</document_cin>"
         )
         try:
-            extracted = self._llm_client.generate_structured(
-                _PROMPT, input_data, VerificationExtractionOut
+            facts = self._llm_client.generate_structured(_PROMPT, input_data, DiplomaFactsOut)
+            extracted = VerificationExtractionOut(
+                first_name=cin_identity["first_name"],
+                last_name=cin_identity["last_name"],
+                birth_date=cin_identity["birth_date"],
+                cin_number=cin_identity["cin_number"],
+                diploma_holder_first_name=diploma_identity["first_name"],
+                diploma_holder_last_name=diploma_identity["last_name"],
+                diploma_title=facts.diploma_title,
+                institution=facts.institution,
+                graduation_year=facts.graduation_year,
             )
         except (LLMError, ValueError, TypeError) as exc:
             logger.error("DocumentVerificationAgent échoué: %s", type(exc).__name__)

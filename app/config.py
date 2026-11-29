@@ -30,6 +30,9 @@ class Settings(BaseSettings):
         default=2, ge=1, le=8, validation_alias="WORKFLOW_MAX_CONCURRENCY"
     )
     seed_password: SecretStr | None = Field(default=None, validation_alias="SEED_PASSWORD")
+    document_encryption_key: SecretStr | None = Field(
+        default=None, validation_alias="DOCUMENT_ENCRYPTION_KEY"
+    )
     matching_required_skills_weight: float = Field(
         default=40, ge=0, le=100, validation_alias="MATCHING_REQUIRED_SKILLS_WEIGHT"
     )
@@ -70,6 +73,11 @@ class Settings(BaseSettings):
                 raise ValueError("SECRET_KEY must be changed outside development")
             if self.postgres_password == "change-me":
                 raise ValueError("POSTGRES_PASSWORD must be changed outside development")
+            if (
+                self.document_encryption_key is None
+                or not self.document_encryption_key.get_secret_value().strip()
+            ):
+                raise ValueError("DOCUMENT_ENCRYPTION_KEY must be set outside development")
         return self
 
     @model_validator(mode="after")
