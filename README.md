@@ -131,8 +131,8 @@ Après configuration de `.env`, démarrage de PostgreSQL et application des
 migrations, exécuter depuis la racine du dépôt :
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m scripts.seed_demo --check-only
-.\\.venv\\Scripts\\python.exe -m scripts.seed_demo
+.\.venv\Scripts\python.exe -m scripts.seed_demo --check-only
+.\.venv\Scripts\python.exe -m scripts.seed_demo
 ```
 
 La première commande valide le fichier JSON sans accéder à la base. La seconde
