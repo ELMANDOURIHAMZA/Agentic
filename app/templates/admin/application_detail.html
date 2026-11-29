@@ -12,6 +12,32 @@
 </div></div>
 {% if application.status.value == "ERROR" %}<div class="alert alert-danger">{{ application.error_message }}</div><form method="post" action="/admin/applications/{{ application.id }}/retry"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-warning">Relancer</button></form>{% elif application.status.value == "PENDING" %}<form method="post" action="/admin/applications/process"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="application_ids" value="{{ application.id }}"><button class="btn btn-primary">Lancer le traitement</button></form>{% endif %}
 <h2 class="h4 mt-4">Documents</h2><ul>{% for document in documents %}<li><a href="/documents/{{ document.id }}">{{ document.original_name }}</a></li>{% endfor %}</ul>
+{% if profile_data %}
+<section class="card mt-3"><div class="card-body">
+  <h2 class="h4">Profil structuré extrait du CV</h2>
+  <h3 class="h6 mt-3">Formation déclarée</h3>
+  <ul>{% for item in profile_data.get("education", []) %}<li>{{ item }}</li>{% else %}<li>Formation non extraite.</li>{% endfor %}</ul>
+  <h3 class="h6">Diplômes déclarés</h3>
+  <ul>{% for item in profile_data.get("diplomas", []) %}<li>{{ item }}</li>{% else %}<li>Diplôme non extrait du CV.</li>{% endfor %}</ul>
+  <h3 class="h6">Expériences professionnelles extraites</h3>
+  <div class="table-responsive"><table class="table table-sm">
+    <thead><tr><th>Poste</th><th>Employeur</th><th>Durée</th></tr></thead>
+    <tbody>{% for item in profile_data.get("experiences", []) %}
+      <tr><td>{{ item.get("position", "Non renseigné") }}</td><td>{{ item.get("employer", "Non renseigné") }}</td><td>{{ item.get("duration_months", 0) }} mois</td></tr>
+    {% else %}<tr><td colspan="3">Aucune expérience extraite.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div></section>
+{% endif %}
+{% if verification %}
+<section class="card mt-3"><div class="card-body">
+  <h2 class="h4">Informations extraites du diplôme fourni</h2>
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Intitulé</dt><dd class="col-sm-9">{{ verification.data.diploma_info.get("title") or "Non renseigné" }}</dd>
+    <dt class="col-sm-3">Établissement</dt><dd class="col-sm-9">{{ verification.data.diploma_info.get("institution") or "Non renseigné" }}</dd>
+    <dt class="col-sm-3">Année d'obtention</dt><dd class="col-sm-9">{{ verification.data.diploma_info.get("graduation_year") or "Non renseignée" }}</dd>
+  </dl>
+</div></section>
+{% endif %}
 {% if analysis %}
 {% if review_reasons %}<div class="alert alert-warning" role="alert"><strong>Revue humaine obligatoire.</strong> Ce dossier ne doit pas être retenu sur la seule base du score.<ul class="mb-0">{% for reason in review_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
 <h2 class="h4">Résultat</h2><p class="fs-4"><strong>Score global :</strong> {{ analysis.global_score|score }} / 100</p>
