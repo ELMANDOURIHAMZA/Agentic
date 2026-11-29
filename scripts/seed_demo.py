@@ -211,8 +211,14 @@ def _write_document(
 
 
 def _upsert_user(
-    db: Any, *, first_name: str, last_name: str, email: str,
-    phone: str | None, role: UserRole, password_hash: str,
+    db: Any,
+    *,
+    first_name: str,
+    last_name: str,
+    email: str,
+    phone: str | None,
+    role: UserRole,
+    password_hash: str,
 ) -> User:
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
