@@ -149,7 +149,7 @@ def _cv_institution_values(profile: ExtractedProfileOut) -> list[str]:
             tokens = _significant_tokens(part)
             if tokens and not (tokens & _DEGREE_LEVELS):
                 institutions.append(part.strip())
-    return institutions or [value for value in profile.education if value.strip()]
+    return institutions
 
 
 def _cv_year(profile: ExtractedProfileOut) -> int | None:
