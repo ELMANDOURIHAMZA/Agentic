@@ -21,7 +21,10 @@ _IDENTITY_LINE = re.compile(
     r"last\s+name|surname|given\s+name|candidate\s+name|titulaire(?:\s+du\s+dipl[ôo]me)?|"
     r"holder|email|e-mail|courriel|t[ée]l[ée]phone|phone|mobile|date\s+de\s+naissance|"
     r"birth\s+date|dob|n[°ºo]?\s*cin|cin\s*(?:number|no\.?|n[°ºo])?|"
-    r"national\s+id(?:entity)?|id\s+number|رقم البطاقة الوطنية|تاريخ الميلاد|"
+    r"national\s+id(?:entity)?|id\s+number|nationality|nationalit[eé]|gender|genre|sexe|sex|"
+    r"age|âge|marital\s+status|family\s+status|civil\s+status|situation\s+familiale|état\s+civil|"
+    r"photo|photograph|profile\s+photo|رقم البطاقة الوطنية|تاريخ الميلاد|الجنس|العمر|الجنسية|"
+    r"الحالة الاجتماعية|الحالة العائلية|الصورة الشخصية|صورة شخصية|"
     r"الاسم الشخصي|الإسم الشخصي|الاسم العائلي|اسم العائلة)\s*[:：-].*$"
 )
 
