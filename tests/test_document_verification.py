@@ -38,7 +38,7 @@ def test_document_verification_flags_diploma_holder_mismatch() -> None:
     result = DocumentVerificationAgent(LLMClient())._compare(input_data, extracted)
 
     assert any(
-        item.field == "prénom du titulaire du diplôme" and item.severity == "high"
+        item.field == "titulaire du diplôme" and item.kind == "diploma_holder" and item.severity == "high"
         for item in result.inconsistencies
     )
     assert result.compliance_level == 50
@@ -93,6 +93,6 @@ def test_diploma_surname_is_still_checked_when_first_name_is_missing() -> None:
     result = DocumentVerificationAgent(LLMClient())._compare(input_data, extracted)
 
     assert any(
-        item.field == "nom du titulaire du diplôme" and item.severity == "high"
+        item.field == "titulaire du diplôme" and item.kind == "diploma_holder" and item.severity == "high"
         for item in result.inconsistencies
     )
