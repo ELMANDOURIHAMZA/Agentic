@@ -113,7 +113,7 @@ def _profile_sources(profile: ExtractedProfileOut, kind: str) -> list[str]:
         return [*profile.education, *profile.diplomas]
     if kind == "language":
         return list(profile.languages)
-    values = list(profile.skills)
+    values = [*profile.skills, *profile.certifications]
     values.extend(profile.professional_contributions)
     values.extend(
         technology
@@ -129,7 +129,7 @@ def _profile_sources(profile: ExtractedProfileOut, kind: str) -> list[str]:
     values.extend(
         text
         for experience in profile.experiences
-        for text in (experience.position, experience.employer)
+        for text in (experience.position,)
         if text
     )
     return values
