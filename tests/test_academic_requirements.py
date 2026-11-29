@@ -340,3 +340,28 @@ def test_admin_detail_displays_extracted_experiences_and_diploma() -> None:
     assert "DataWay (entreprise fictive)" in response.text
     assert "Licence en Informatique" in response.text
     assert "Institut Numérique de Casablanca" in response.text
+
+
+def test_missing_cv_institution_is_reported_as_unverifiable() -> None:
+    profile = ExtractedProfileOut(
+        education=["Master en Data Science obtenu en 2024"],
+        diplomas=["Master en Data Science obtenu en 2024"],
+        declared_identity=DeclaredIdentityOut(
+            first_name="Lina",
+            last_name="Ait Omar",
+        ),
+    )
+    data = DocumentVerificationInput(
+        diploma_text="Document diplôme fictif",
+        cin_text="Document identité fictif",
+        cv_profile=profile,
+    )
+    result = DocumentVerificationAgent(llm_client=None)._compare(
+        data, _verification_extraction()
+    )
+
+    institution_issue = next(
+        item for item in result.inconsistencies if item.field == "établissement"
+    )
+    assert institution_issue.severity == "low"
+    assert institution_issue.cv_value == "Non renseigné"
