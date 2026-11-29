@@ -181,6 +181,8 @@ def application_result(
         global_score=analysis.global_score,
         matching_skills=[str(value) for value in analysis.matching_skills],
         missing_skills=[str(value) for value in analysis.missing_skills],
+        matching_certifications=[str(value) for value in analysis.matching_certifications],
+        missing_certifications=[str(value) for value in analysis.missing_certifications],
         compliance_level=float(level) if isinstance(level, int | float) else None,
         has_inconsistencies=bool(data.get("inconsistencies")),
     )

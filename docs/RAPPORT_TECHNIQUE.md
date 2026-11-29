@@ -104,6 +104,8 @@ classDiagram
     +json score_details
     +list matching_skills
     +list missing_skills
+    +list matching_certifications
+    +list missing_certifications
     +str report
   }
   class WorkflowRun { +WorkflowStatus status +datetime started_at +datetime finished_at }
@@ -194,8 +196,8 @@ sequenceDiagram
 | Backend / API | Python 3.13, FastAPI |
 | Base de données | PostgreSQL 16, SQLAlchemy 2, Alembic |
 | Agents / orchestration | Orchestrateur développé en interne (`app/orchestration/workflow.py`) |
-| LLM | Client multi-fournisseurs (`app/services/llm.py`), transport injectable |
-| Lecture des documents | pdfplumber / PyPDF, python-docx, OCR Tesseract optionnel |
+| LLM | Client HTTP Groq exclusif (`app/services/llm.py`), transport injectable pour les tests |
+| Documents | pdfplumber, python-docx, OCR Tesseract ; chiffrement Fernet au repos et déchiffrement en mémoire |
 | Tâches asynchrones | `BackgroundTasks` FastAPI, concurrence bornée pour les lots |
 | Emails | SMTP via aiosmtplib |
 | Authentification | Cookie de session signé, Argon2, CSRF |
@@ -231,15 +233,15 @@ chaque étape (`WorkflowStepLog`) et gère les erreurs.
 |---|---|---|---|
 | 1 | Job Requirement | Exigences de l'offre → JSON | Le diplôme est facultatif ; le LLM ne peut pas en inventer un (`test_job_requirement_agent.py`) |
 | 2 | CV Extraction | CV PDF/DOCX → profil JSON | Texte du CV encadré comme **non fiable** ; aucun champ genre, âge ou photo dans le schéma |
-| 3 | Document Verification | Extrait diplôme et CIN, compare au CV | L'extraction est faite par le LLM, la **comparaison est déterministe** ; distingue identité, titulaire du diplôme, intitulé, année, information manquante, document illisible |
-| 4 | Matching | Évalue les critères, calcule le score | **Contrat de critères** : liste exacte transmise au LLM, validée, relance contrôlée ; score déterministe |
+| 3 | Document Verification | Extrait les faits académiques, compare CIN/diplôme/CV | Identités CIN et titulaire extraites localement ; seul le titre, l'établissement et l'année du diplôme sont envoyés au LLM ; comparaison déterministe |
+| 4 | Matching | Évalue les critères, calcule le score | **Contrat de critères** : inclut les certifications obligatoires dans les 40 % du critère obligatoire ; preuve validée et score déterministe |
 | 5 | Report | Rapport explicable | Reprend exactement les scores calculés ; refuse toute donnée sensible ; rappelle que la décision est humaine |
 
 ### Contrat de critères du Matching Agent
 
 L'orchestrateur calcule la liste exacte des identifiants attendus à partir des exigences :
-`degree` (si un diplôme est exigé), `required_skill:<x>`, `preferred_skill:<x>`,
-`language:<x>`. Cette liste est transmise au LLM dans `<criteres_attendus>`. La réponse est
+`degree` (si un diplôme est exigé), `required_skill:<x>`,
+`required_certification:<x>`, `preferred_skill:<x>`, `language:<x>`. Cette liste est transmise au LLM dans `<criteres_attendus>`. La réponse est
 rejetée si un identifiant manque, est inconnu ou en double. Une seule nouvelle tentative est
 faite, avec le message d'erreur. Au-delà, l'agent échoue et la candidature passe en
 `ERROR` : **un critère absent n'est plus jamais compté silencieusement comme un échec**.
@@ -258,7 +260,7 @@ configurables par variables d'environnement, somme contrôlée à 100) :
 
 | Critère | Poids | Justification |
 |---|---:|---|
-| Compétences obligatoires | 40 % | Condition d'éligibilité principale du poste |
+| Compétences et certifications obligatoires | 40 % | Condition d'éligibilité principale du poste |
 | Expérience | 20 % | Mesurable et peu ambiguë (`min(années / exigées, 1)`) |
 | Diplôme / formation | 15 % | Souvent substituable par l'expérience |
 | Compétences souhaitées | 10 % | Atout, jamais bloquant |
@@ -274,24 +276,24 @@ proportionnellement. Pour une même entrée, le score est identique à chaque ex
 Voir [`SECURITY.md`](SECURITY.md). Points vérifiés par des tests : isolation entre candidats,
 rapport complet réservé à l'administrateur, CSRF stable entre onglets mais toujours exigé,
 révocation de session à la déconnexion, cookies `HttpOnly`, `Secure` hors développement,
-expiration de session, masquage du numéro de CIN et de la date de naissance avant les agents 4 et 5.
-Le jeu de démonstration est entièrement fictif (numéros `ZZ00000x`, mention « SPÉCIMEN FICTIF »).
+expiration de session, redaction locale avant appels Groq, absence de contenu CIN envoyé au LLM, chiffrement Fernet des pièces au repos et déchiffrement en mémoire.
+Le jeu de démonstration est entièrement fictif (numéros `ZZ00000x`, mention « SPÉCIMEN FICTIF »). La redaction CV/diplôme reste heuristique et ne constitue pas une garantie d'anonymisation.
 
 ## 13. Tests réellement exécutés
 
-Exécution du 07/11/2026 dans un conteneur Linux avec PostgreSQL 16 local :
+Exécution du 29/11/2026 dans GitHub Actions (Ubuntu, Python 3.13, PostgreSQL 16), sur le commit `6b73ae2303d6a13abc30c0004a6c1d00a134c52f` :
 
 | Vérification | Résultat |
 |---|---|
-| `pytest` (suite complète) | **145 réussis, 2 ignorés, 0 échec** (deux exécutions consécutives identiques) |
+| `pytest` (suite complète) | **162 réussis, 2 ignorés, 0 échec** sur le commit final de la PR #3 |
 | Ignorés | `tests/test_real_llm_integration.py` et `tests/test_real_http_workflow.py` : appels à un vrai fournisseur facturables, opt-in (`RUN_REAL_LLM_TESTS=1`). **Ils ne comptent donc pas comme preuve.** |
 | `ruff check .` et `ruff format --check .` | Sans erreur |
 | `pip check` | Aucune dépendance cassée |
-| `alembic upgrade head` sur base vierge, `alembic check`, downgrade puis upgrade | Réussis, aucune dérive de schéma |
+| Migrations Alembic | Testées dans la suite et tête Alembic vérifiée avec succès dans GitHub Actions |
 | `python -m app.cli seed-demo` exécuté deux fois | 1re exécution : 6 utilisateurs, 2 offres, 5 candidatures, 15 documents ; 2e : 0 création |
-| `docker compose config` | Valide (avec un `.env` de test) ; `build` et `up` **non exécutés** (section 14) |
+| `docker build` | Image applicative construite avec succès dans GitHub Actions ; `docker compose up` non exécuté de bout en bout (section 14) |
 
-Répartition (nombre de tests par fichier) : voir `pytest --collect-only -q`. Les fichiers ajoutés
+Répartition (nombre de tests par fichier) : voir `pytest --collect-only -q`. Les tests couvrent aussi la redaction locale avant Groq, le chiffrement/déchiffrement Fernet, le nettoyage du cache benchmark et le scoring des certifications. Les fichiers ajoutés
 pour la remise en conformité : `test_matching_agent.py` (17), `test_job_requirement_agent.py` (3),
 `test_document_verification_agent.py` (10), `test_cv_extraction_and_report_agents.py` (10),
 `test_workflow_integration.py` (17, dont parallélisme des agents 1 et 2, dépendances, erreur de
@@ -300,10 +302,10 @@ parallèle borné), `test_robustness.py` (8), `test_admin_process_http.py` (6 : 
 
 ## 14. Limites et éléments non vérifiés
 
-- **Non vérifié : `docker compose build` et `up`.** Le daemon Docker n'est pas disponible dans
-  l'environnement d'audit. L'instruction `COPY scripts` défaillante a été supprimée et la
-  configuration Compose est valide, mais le build n'a **pas** été exécuté ici. À faire :
-  `docker compose up --build`, puis `curl http://localhost:8000/health`.
+- **Partiellement vérifié : Docker Compose.** L'image Docker est construite avec succès dans CI.
+  Le lancement complet de la pile via `docker compose up`, son healthcheck HTTP et les volumes
+  réels n'ont pas été exécutés dans cette validation. À faire localement : `docker compose up --build`,
+  puis `curl http://localhost:8000/health`.
 - **Non vérifié : vrai LLM.** Toute la suite utilise un transport simulé. La qualité réelle
   d'extraction et d'évaluation d'un modèle n'est pas mesurée. Lancer `RUN_REAL_LLM_TESTS=1`
   avec une clé pour l'obtenir.
@@ -313,9 +315,10 @@ parallèle borné), `test_robustness.py` (8), `test_admin_process_http.py` (6 : 
   Ils sont ensuite récupérés en `ERROR` (relançables) quand l'administrateur ouvre la liste.
 - Le simulateur de test lit des CV au format du jeu de démonstration : il valide la mécanique,
   pas la capacité d'un modèle à comprendre des CV libres.
-- `app/real_data.py` et `app/services/benchmark.py` sont des modules d'évaluation locale
-  (bonus), sans commande CLI ni test. `docs/EVALUATION.md` est une sortie historique obtenue avec
-  un serveur factice.
+- `app/services/benchmark.py` est un module d'évaluation locale (bonus). Un test protège
+  désormais le cache contre la persistance du texte brut et de l'identité extraite ; la qualité
+  des extractions sur un corpus annoté réel n'a pas encore été évaluée. `docs/EVALUATION.md`
+  reste une sortie historique obtenue avec un serveur factice.
 - Limitation de tentatives de connexion en mémoire (un seul processus).
 
 ## 15. Perspectives

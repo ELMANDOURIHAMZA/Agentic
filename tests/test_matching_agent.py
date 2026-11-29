@@ -218,6 +218,38 @@ def test_score_is_deterministic_and_reproducible(llm_env) -> None:
     assert first.model_dump() == second.model_dump()
 
 
+def test_required_certifications_are_scored_with_required_skills(llm_env) -> None:
+    reqs = requirements(
+        required_degree="",
+        minimum_experience_years=0,
+        required_skills=["Python"],
+        required_certifications=["AWS Certified Developer"],
+        preferred_skills=[],
+        languages=[],
+    )
+    profile = PROFILE.model_copy(update={"certifications": ["AWS Certified Developer"]})
+    out, _ = run(reqs, profile)
+    assert out.global_score == 100.0
+    assert out.matching_certifications == ["AWS Certified Developer"]
+    assert out.missing_certifications == []
+
+
+def test_missing_required_certification_reduces_the_required_skills_bucket(llm_env) -> None:
+    reqs = requirements(
+        required_degree="",
+        minimum_experience_years=0,
+        required_skills=["Python"],
+        required_certifications=["AWS Certified Developer"],
+        preferred_skills=[],
+        languages=[],
+    )
+    out, _ = run(reqs, PROFILE.model_copy(update={"certifications": []}))
+    required_bucket = next(c for c in out.criteria if c.name == "required_skills")
+    assert required_bucket.score == 50.0
+    assert out.matching_skills == ["Python"]
+    assert out.missing_certifications == ["AWS Certified Developer"]
+
+
 def test_offer_without_degree_excludes_criterion_and_redistributes_weights(llm_env) -> None:
     out, _ = run(requirements(required_degree=""))
     names = [c.name for c in out.criteria]

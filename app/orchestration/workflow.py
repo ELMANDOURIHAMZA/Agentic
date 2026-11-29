@@ -30,13 +30,16 @@ from app.models import (
     ExtractedProfile,
     Job,
     StructuredRequirements,
+    User,
     WorkflowRun,
     WorkflowStatus,
     WorkflowStepLog,
 )
+from app.schemas.agent_outputs import DeclaredIdentityOut, ExtractedProfileOut
 from app.services.application_state import can_transition
 from app.services.document_reader import DocumentReadError, read_document
 from app.services.llm import LLMClient
+from app.services.privacy import extract_cv_identity
 
 logger = logging.getLogger(__name__)
 _AGENT_NAMES = ("job_requirements", "cv_extraction", "document_verification", "matching", "report")
@@ -81,9 +84,12 @@ def _job_source_hash(job: Job) -> str:
     ).hexdigest()
 
 
-def _application_source_hash(job: Job, application: Application) -> str:
+def _application_source_hash(
+    job: Job, application: Application, candidate_identity: tuple[str, str]
+) -> str:
     source = {
         "job": _job_source_hash(job),
+        "candidate_identity": candidate_identity,
         "documents": sorted(
             (document.document_type.value, document.stored_path)
             for document in application.documents
@@ -238,7 +244,11 @@ class ApplicationWorkflow:
             select(StructuredRequirements).where(StructuredRequirements.job_id == job.id)
         )
         source_hash = _job_source_hash(job)
-        source_application_hash = _application_source_hash(job, application)
+        candidate = db.get(User, application.candidate_id)
+        if candidate is None:
+            raise WorkflowError("Candidat introuvable.")
+        candidate_identity = (candidate.first_name, candidate.last_name)
+        source_application_hash = _application_source_hash(job, application, candidate_identity)
         existing_profile = db.scalar(
             select(ExtractedProfile).where(ExtractedProfile.application_id == application.id)
         )
@@ -246,7 +256,9 @@ class ApplicationWorkflow:
         async def run_parallel() -> list[Any]:
             return await asyncio.gather(
                 self._requirements_task(job, existing, source_hash),
-                self._profile_task(application, existing_profile, source_application_hash),
+                self._profile_task(
+                    application, existing_profile, source_application_hash, candidate_identity
+                ),
                 return_exceptions=True,
             )
 
@@ -334,19 +346,30 @@ class ApplicationWorkflow:
         application: Application,
         existing: ExtractedProfile | None,
         source_hash: str,
+        candidate_identity: tuple[str, str],
     ) -> Any:
         if existing and existing.data.get(_SOURCE_HASH_KEY) == source_hash:
-            from app.schemas.agent_outputs import ExtractedProfileOut
-
             return ExtractedProfileOut.model_validate(
                 {key: value for key, value in existing.data.items() if key != _SOURCE_HASH_KEY}
             )
         document = _document_for(application, DocumentType.CV)
         text = await asyncio.to_thread(read_document, document.stored_path)
-        return await asyncio.to_thread(
+        cv_identity = extract_cv_identity(text) or candidate_identity
+        personal_data = [
+            candidate_identity[0],
+            candidate_identity[1],
+            " ".join(candidate_identity),
+            cv_identity[0],
+            cv_identity[1],
+            " ".join(cv_identity),
+        ]
+        profile = await asyncio.to_thread(
             CVExtractionAgent(self._llm_client).run,
-            CVExtractionInput(cv_text=text),
+            CVExtractionInput(cv_text=text, personal_data_to_redact=personal_data),
         )
+        # Name comparison uses the locally extracted CV identity; no name reaches Groq.
+        identity = DeclaredIdentityOut(first_name=cv_identity[0], last_name=cv_identity[1])
+        return profile.model_copy(update={"declared_identity": identity})
 
     def _step_context(self, name: str) -> dict[str, Any]:
         return {"name": name, "started": _now()}
@@ -494,6 +517,8 @@ class ApplicationWorkflow:
                 },
                 matching_skills=matching.matching_skills,
                 missing_skills=matching.missing_skills,
+                matching_certifications=matching.matching_certifications,
+                missing_certifications=matching.missing_certifications,
                 report=report.model_dump_json(),
             )
         )

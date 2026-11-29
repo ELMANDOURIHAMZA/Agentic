@@ -11,7 +11,7 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -30,7 +30,7 @@ from app.models import (
 from app.security.auth import csrf_token_for, set_csrf_cookie
 from app.security.dependencies import get_current_user, require_candidate
 from app.services.application_state import can_transition
-from app.services.document_reader import DocumentReadError, resolve_upload_path
+from app.services.document_reader import DocumentReadError, read_document_bytes, resolve_upload_path
 from app.services.document_storage import store_upload
 from app.services.email_service import send_application_notifications
 
@@ -167,7 +167,7 @@ def download_document(
     document_id: int,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> Response:
     document = db.get(Document, document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Document introuvable")
@@ -176,12 +176,14 @@ def download_document(
         raise HTTPException(status_code=403, detail="Forbidden")
     try:
         path = resolve_upload_path(document.stored_path)
+        content = read_document_bytes(path)
     except DocumentReadError:
         raise HTTPException(status_code=404, detail="Document introuvable")
-    response = FileResponse(
-        path,
+    return Response(
+        content=content,
         media_type=document.mime_type,
-        filename=document.original_name,
-        headers={"X-Content-Type-Options": "nosniff"},
+        headers={
+            "Content-Disposition": f'attachment; filename="{document.original_name}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
-    return response

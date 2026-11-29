@@ -69,7 +69,12 @@ def test_seed_creates_two_jobs_five_pending_applications_and_fifteen_fake_docume
             )
         )
         assert diploma is not None
-        assert "Samira Bennani" in read_document(diploma.stored_path)
+        diploma_text = read_document(diploma.stored_path)
+        assert "Prénom : Samira" in diploma_text
+        assert "Nom : Bennani" in diploma_text
+        encrypted_diploma = Path(diploma.stored_path).read_bytes()
+        assert encrypted_diploma.startswith(b"AGENTIC-DOC-ENC1:")
+        assert b"Samira" not in encrypted_diploma
 
         ines = db.scalar(select(User).where(User.email == "ines.amrani@example.test"))
         assert ines is not None
@@ -83,6 +88,7 @@ def test_seed_creates_two_jobs_five_pending_applications_and_fifteen_fake_docume
         )
         assert cv is not None
         assert Path(cv.stored_path).suffix == ".docx"
+        assert Path(cv.stored_path).read_bytes().startswith(b"AGENTIC-DOC-ENC1:")
         assert "العربية" in read_document(cv.stored_path)
 
 

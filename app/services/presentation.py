@@ -3,7 +3,7 @@
 from typing import Any
 
 CRITERION_LABELS = {
-    "required_skills": "Compétences obligatoires",
+    "required_skills": "Compétences obligatoires (et certifications)",
     "experience": "Expérience",
     "degree": "Diplôme / formation",
     "preferred_skills": "Compétences souhaitées",

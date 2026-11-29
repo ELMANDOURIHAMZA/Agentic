@@ -64,6 +64,7 @@ Verdict = Literal["match", "partiel", "absent"]
 DEGREE_ID = "degree"
 REQUIRED_SKILL_PREFIX = "required_skill:"
 PREFERRED_SKILL_PREFIX = "preferred_skill:"
+REQUIRED_CERTIFICATION_PREFIX = "required_certification:"
 LANGUAGE_PREFIX = "language:"
 
 
@@ -73,6 +74,10 @@ def required_skill_id(value: str) -> str:
 
 def preferred_skill_id(value: str) -> str:
     return f"{PREFERRED_SKILL_PREFIX}{value}"
+
+
+def required_certification_id(value: str) -> str:
+    return f"{REQUIRED_CERTIFICATION_PREFIX}{value}"
 
 
 def language_id(value: str) -> str:
@@ -85,6 +90,7 @@ def expected_criteria_ids(requirements: StructuredRequirementsOut) -> list[str]:
     if requirements.required_degree.strip():
         ids.append(DEGREE_ID)
     ids.extend(required_skill_id(value) for value in requirements.required_skills)
+    ids.extend(required_certification_id(value) for value in requirements.required_certifications)
     ids.extend(preferred_skill_id(value) for value in requirements.preferred_skills)
     ids.extend(language_id(value) for value in requirements.languages)
     return list(dict.fromkeys(ids))
@@ -234,10 +240,18 @@ class MatchingAgent:
         weighted_score = 0.0
         matching: list[str] = []
         missing: list[str] = []
+        matching_certifications: list[str] = []
+        missing_certifications: list[str] = []
 
         for criterion in active:
             score, justification, evidence = self._criterion_score(
-                criterion, data, evaluations, matching, missing
+                criterion,
+                data,
+                evaluations,
+                matching,
+                missing,
+                matching_certifications,
+                missing_certifications,
             )
             effective_weight = self._weights[criterion] / active_total * 100
             details.append(
@@ -255,12 +269,14 @@ class MatchingAgent:
             criteria=details,
             matching_skills=list(dict.fromkeys(matching)),
             missing_skills=list(dict.fromkeys(missing)),
+            matching_certifications=list(dict.fromkeys(matching_certifications)),
+            missing_certifications=list(dict.fromkeys(missing_certifications)),
         )
 
     @staticmethod
     def _active_criteria(requirements: StructuredRequirementsOut) -> list[str]:
         active = ["documents"]
-        if requirements.required_skills:
+        if requirements.required_skills or requirements.required_certifications:
             active.append("required_skills")
         if requirements.minimum_experience_years > 0:
             active.append("experience")
@@ -296,6 +312,8 @@ class MatchingAgent:
         evaluations: dict[str, SemanticCriterionOut],
         matching: list[str],
         missing: list[str],
+        matching_certifications: list[str],
+        missing_certifications: list[str],
     ) -> tuple[float, str, list[str]]:
         if criterion == "documents":
             return (
@@ -318,12 +336,14 @@ class MatchingAgent:
                 LANGUAGE_PREFIX, data.requirements.languages, evaluations, matching, missing
             )
         if criterion == "required_skills":
-            return self._aggregate_items(
-                REQUIRED_SKILL_PREFIX,
+            return self._aggregate_required_items(
                 data.requirements.required_skills,
+                data.requirements.required_certifications,
                 evaluations,
                 matching,
                 missing,
+                matching_certifications,
+                missing_certifications,
             )
         return self._aggregate_items(
             PREFERRED_SKILL_PREFIX,
@@ -341,6 +361,51 @@ class MatchingAgent:
         if item is None:  # inatteignable : le contrat de critères est validé avant le calcul
             raise MatchingAgentError(f"Verdict manquant pour le critère {name}.")
         return _verdict_score(item.verdict), item.justification, item.evidence
+
+    @staticmethod
+    def _aggregate_required_items(
+        skills: list[str],
+        certifications: list[str],
+        evaluations: dict[str, SemanticCriterionOut],
+        matching: list[str],
+        missing: list[str],
+        matching_certifications: list[str],
+        missing_certifications: list[str],
+    ) -> tuple[float, str, list[str]]:
+        """Score required skills and required certifications inside the same 40% bucket."""
+        scores: list[float] = []
+        evidence: list[str] = []
+        for value in skills:
+            item = evaluations.get(f"{REQUIRED_SKILL_PREFIX}{value}")
+            if item is None:
+                raise MatchingAgentError(f"Verdict manquant pour {REQUIRED_SKILL_PREFIX}{value}.")
+            score = _verdict_score(item.verdict)
+            scores.append(score)
+            if score:
+                matching.append(value)
+                evidence.extend(item.evidence)
+            else:
+                missing.append(value)
+        for value in certifications:
+            item = evaluations.get(f"{REQUIRED_CERTIFICATION_PREFIX}{value}")
+            if item is None:
+                raise MatchingAgentError(
+                    f"Verdict manquant pour {REQUIRED_CERTIFICATION_PREFIX}{value}."
+                )
+            score = _verdict_score(item.verdict)
+            scores.append(score)
+            if score:
+                matching_certifications.append(value)
+                evidence.extend(item.evidence)
+            else:
+                missing_certifications.append(value)
+        if not scores:
+            return 100.0, "Aucune compétence/certification obligatoire.", []
+        return (
+            sum(scores) / len(scores),
+            "Moyenne des compétences et certifications obligatoires.",
+            evidence,
+        )
 
     def _aggregate_items(
         self,

@@ -7,7 +7,9 @@ Données 100 % fictives. Mot de passe du jeu de démonstration : celui que vous 
 
 ```bash
 cp .env.example .env            # adapter SECRET_KEY, POSTGRES_PASSWORD, LLM_*
+python -m app.cli generate-encryption-key  # copier la clé générée dans DOCUMENT_ENCRYPTION_KEY de .env
 alembic upgrade head
+python -m app.cli encrypt-existing-documents  # migrer les anciens fichiers si la base en contient
 export SEED_PASSWORD='Choisir-Un-Mot-De-Passe-Demo!2026'
 python -m app.cli seed-demo     # idempotent : relancer ne duplique rien
 uvicorn app.main:app --reload

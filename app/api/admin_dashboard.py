@@ -184,6 +184,8 @@ def report_pdf(
         score_details=analysis.score_details,
         matching_skills=[str(v) for v in analysis.matching_skills],
         missing_skills=[str(v) for v in analysis.missing_skills],
+        matching_certifications=[str(v) for v in analysis.matching_certifications],
+        missing_certifications=[str(v) for v in analysis.missing_certifications],
         verification=data,
         report=report,
         review_reasons=review_reasons(data),

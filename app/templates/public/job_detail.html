@@ -10,6 +10,7 @@
     <dt class="col-sm-3">Expérience</dt><dd class="col-sm-9">{{ job.required_experience_years }} an(s)</dd>
     <dt class="col-sm-3">Compétences obligatoires</dt><dd class="col-sm-9">{{ job.required_skills|join(", ") or "Aucune" }}</dd>
     <dt class="col-sm-3">Compétences souhaitées</dt><dd class="col-sm-9">{{ job.preferred_skills|join(", ") or "Aucune" }}</dd>
+    <dt class="col-sm-3">Certifications obligatoires</dt><dd class="col-sm-9">{{ job.required_certifications|join(", ") or "Aucune" }}</dd>
     <dt class="col-sm-3">Langues</dt><dd class="col-sm-9">{{ job.languages|join(", ") or "Non précisées" }}</dd>
   </dl>
   <a class="btn btn-primary" href="/login?next=/jobs/{{ job.id }}/apply">Postuler</a>

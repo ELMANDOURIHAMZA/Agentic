@@ -7,6 +7,8 @@
 <p><strong>Score global :</strong> {{ result.global_score|score }} / 100</p>
 <p><strong>Compétences correspondantes :</strong> {{ result.matching_skills|join(", ") or "Aucune" }}</p>
 <p><strong>Compétences non identifiées :</strong> {{ result.missing_skills|join(", ") or "Aucune" }}</p>
+<p><strong>Certifications obligatoires correspondantes :</strong> {{ result.matching_certifications|join(", ") or "Aucune" }}</p>
+<p><strong>Certifications obligatoires manquantes :</strong> {{ result.missing_certifications|join(", ") or "Aucune" }}</p>
 <p>{{ result.compliance_summary }}</p>
 {% endif %}
 {% endblock %}

@@ -7,7 +7,7 @@ CONTRAT DE CRITÈRES (obligatoire) : le bloc <criteres_attendus> contient la lis
 JSON exacte des identifiants à évaluer. Tu dois renvoyer EXACTEMENT UN objet par
 identifiant de cette liste, avec le champ « name » recopié caractère pour
 caractère (par exemple « degree », « required_skill:Python »,
-« preferred_skill:Docker », « language:Anglais »). N'ajoute aucun critère
+« preferred_skill:Docker », « required_certification:AWS », « language:Anglais »). N'ajoute aucun critère
 absent de la liste, ne change pas les noms, n'omets aucun identifiant et ne
 produis aucun doublon. Les critères d'expérience et de conformité documentaire
 sont calculés par le code : ne les évalue pas.

@@ -15,12 +15,46 @@ PROFILE = ExtractedProfileOut(
 
 
 def verify(extraction: dict[str, Any] | None = None, **kwargs: Any):
-    base = FakeLLM.default("VerificationExtractionOut", {"input": ""})
-    base.update(extraction or {})
-    fake = FakeLLM({"VerificationExtractionOut": lambda _r: base})
+    values = {
+        "first_name": "Amina",
+        "last_name": "Benali",
+        "diploma_holder_first_name": "Amina",
+        "diploma_holder_last_name": "Benali",
+        "birth_date": "01/01/1990",
+        "cin_number": "ZZ123456",
+        "diploma_title": "Master en informatique",
+        "institution": "Université Atlas",
+        "graduation_year": 2020,
+    }
+    values.update(extraction or {})
+    facts = {key: values[key] for key in ("diploma_title", "institution", "graduation_year")}
+    fake = FakeLLM({"DiplomaFactsOut": lambda _r: facts})
+    diploma_text = kwargs.pop(
+        "diploma_text",
+        "\n".join(
+            [
+                f"Prénom : {values['diploma_holder_first_name'] or ''}",
+                f"Nom : {values['diploma_holder_last_name'] or ''}",
+                f"a obtenu le diplôme : {facts['diploma_title'] or ''}",
+                f"Établissement : {facts['institution'] or ''}",
+                f"Année d'obtention : {facts['graduation_year'] or ''}",
+            ]
+        ),
+    )
+    cin_text = kwargs.pop(
+        "cin_text",
+        "\n".join(
+            [
+                f"Prénom : {values['first_name'] or ''}",
+                f"Nom : {values['last_name'] or ''}",
+                f"Date de naissance : {values['birth_date'] or ''}",
+                f"N° CIN : {values['cin_number'] or ''}",
+            ]
+        ),
+    )
     data = DocumentVerificationInput(
-        diploma_text=kwargs.pop("diploma_text", "texte diplôme"),
-        cin_text=kwargs.pop("cin_text", "texte cin"),
+        diploma_text=diploma_text,
+        cin_text=cin_text,
         cv_profile=kwargs.pop("profile", PROFILE),
         **kwargs,
     )

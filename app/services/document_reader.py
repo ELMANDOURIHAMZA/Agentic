@@ -1,8 +1,10 @@
+from io import BytesIO
 from pathlib import Path
 from shutil import which
 from typing import Any
 
 from app.config import get_settings
+from app.services.document_crypto import DocumentEncryptionError, decrypt_document_bytes
 
 
 class DocumentReadError(ValueError):
@@ -48,7 +50,7 @@ def _ocr_image(image: Any) -> str:
     return pytesseract.image_to_string(image, lang=_ocr_languages())
 
 
-def _ocr_pdf(path: Path) -> str:
+def _ocr_pdf(content: bytes) -> str:
     """OCR de repli pour un PDF scanné (aucune couche texte)."""
     if which("tesseract") is None:
         raise DocumentReadError("PDF scanné : OCR indisponible.")
@@ -57,7 +59,7 @@ def _ocr_pdf(path: Path) -> str:
     except ImportError as exc:
         raise DocumentReadError("PDF scanné : OCR indisponible.") from exc
     try:
-        pdf = pdfium.PdfDocument(str(path))
+        pdf = pdfium.PdfDocument(content)
         pages = [
             _ocr_image(pdf[index].render(scale=2.5).to_pil()) for index in range(min(len(pdf), 5))
         ]
@@ -66,24 +68,24 @@ def _ocr_pdf(path: Path) -> str:
     return "\n".join(pages)
 
 
-def _read_pdf(path: Path) -> str:
+def _read_pdf(content: bytes) -> str:
     import pdfplumber
 
     try:
-        with pdfplumber.open(path) as pdf:
+        with pdfplumber.open(BytesIO(content)) as pdf:
             text = "\n".join(page.extract_text() or "" for page in pdf.pages)
     except Exception as exc:
         raise DocumentReadError("Le PDF est corrompu ou illisible.") from exc
     if not text.strip():
-        text = _ocr_pdf(path)
+        text = _ocr_pdf(content)
     return _ensure_text(text)
 
 
-def _read_docx(path: Path) -> str:
+def _read_docx(content: bytes) -> str:
     from docx import Document
 
     try:
-        document = Document(path)
+        document = Document(BytesIO(content))
         parts = [paragraph.text for paragraph in document.paragraphs]
         parts.extend(
             cell.text for table in document.tables for row in table.rows for cell in row.cells
@@ -93,7 +95,7 @@ def _read_docx(path: Path) -> str:
     return _ensure_text("\n".join(parts))
 
 
-def _read_image(path: Path) -> str:
+def _read_image(content: bytes) -> str:
     if which("tesseract") is None:
         raise DocumentReadError("OCR indisponible.")
     try:
@@ -102,15 +104,26 @@ def _read_image(path: Path) -> str:
     except ImportError as exc:
         raise DocumentReadError("OCR indisponible.") from exc
     try:
-        text = _ocr_image(Image.open(path))
+        with Image.open(BytesIO(content)) as image:
+            text = _ocr_image(image)
     except Exception as exc:
         raise DocumentReadError("L'image est corrompue ou illisible.") from exc
     return _ensure_text(text)
 
 
-def read_document(stored_path: str | Path) -> str:
+def read_document_bytes(stored_path: str | Path) -> bytes:
+    """Return plaintext bytes in memory; encrypted files are never unpacked to disk."""
     path = resolve_upload_path(stored_path)
-    suffix = path.suffix.casefold()
+    try:
+        return decrypt_document_bytes(path.read_bytes())
+    except (OSError, DocumentEncryptionError) as exc:
+        raise DocumentReadError(
+            "Le document chiffré est illisible ou sa clé est invalide."
+        ) from exc
+
+
+def read_document(stored_path: str | Path) -> str:
+    suffix = Path(stored_path).suffix.casefold()
     readers: dict[str, Any] = {
         ".pdf": _read_pdf,
         ".docx": _read_docx,
@@ -121,4 +134,4 @@ def read_document(stored_path: str | Path) -> str:
     reader = readers.get(suffix)
     if reader is None:
         raise DocumentReadError(f"Format de document non supporté: {suffix or 'inconnu'}.")
-    return reader(path)
+    return reader(read_document_bytes(stored_path))

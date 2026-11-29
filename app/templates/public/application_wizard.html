@@ -6,19 +6,72 @@
   <li>Compte connecté</li><li>Profil</li><li>Documents</li><li>Vérification</li><li>Confirmation</li>
 </ol>
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<form method="post" action="/jobs/{{ job.id }}/apply/confirm" enctype="multipart/form-data" class="vstack gap-3">
+<form id="application-form" method="post" action="/jobs/{{ job.id }}/apply/confirm" enctype="multipart/form-data" class="vstack gap-3">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <fieldset><legend>Profil</legend>
-    <input class="form-control mb-2" name="first_name" placeholder="Prénom" required>
-    <input class="form-control mb-2" name="last_name" placeholder="Nom" required>
-    <input class="form-control" name="phone" placeholder="Téléphone">
+  <fieldset><legend>Profil candidat</legend>
+    <label class="form-label" for="first_name">Prénom</label>
+    <input class="form-control mb-2" id="first_name" name="first_name" placeholder="Prénom" required maxlength="100">
+    <label class="form-label" for="last_name">Nom</label>
+    <input class="form-control mb-2" id="last_name" name="last_name" placeholder="Nom" required maxlength="100">
+    <label class="form-label" for="phone">Téléphone (facultatif)</label>
+    <input class="form-control" id="phone" name="phone" placeholder="Téléphone" maxlength="30">
   </fieldset>
   <fieldset><legend>Documents obligatoires</legend>
     <label class="form-label">CV (PDF ou DOCX)<input class="form-control" type="file" name="cv" accept=".pdf,.docx" required></label>
     <label class="form-label">Diplôme (PDF ou DOCX)<input class="form-control" type="file" name="diploma" accept=".pdf,.docx" required></label>
     <label class="form-label">CIN (PDF, JPG ou PNG)<input class="form-control" type="file" name="cin" accept=".pdf,.jpg,.jpeg,.png" required></label>
   </fieldset>
-  <p>Étapes 4 et 5 : vérification et confirmation seront enregistrées avec la candidature.</p>
-  <button class="btn btn-primary">Vérifier et confirmer</button>
+  <div class="alert alert-info" role="note">
+    La vérification ci-dessous est une prévisualisation avant envoi. Les types, signatures et tailles des fichiers seront contrôlés à nouveau par le serveur lors de la confirmation.
+  </div>
+  <button class="btn btn-outline-primary" id="review-button" type="button">Vérifier les informations et documents</button>
+  <section id="review-panel" class="card" hidden aria-live="polite">
+    <div class="card-body">
+      <h2 class="h5">Vérifier votre dossier</h2>
+      <p class="mb-1"><strong>Candidat :</strong> <span id="review-name"></span></p>
+      <ul id="review-files" class="mb-3"></ul>
+      <p class="small text-muted">Confirmez uniquement si le profil et les trois documents sélectionnés sont corrects.</p>
+      <button class="btn btn-primary" id="confirm-button" type="submit" disabled>Confirmer ma candidature</button>
+    </div>
+  </section>
+  <noscript><p class="text-danger">Activez JavaScript pour afficher l'étape de vérification avant la confirmation.</p></noscript>
 </form>
+<script>
+(() => {
+  const form = document.getElementById("application-form");
+  const reviewButton = document.getElementById("review-button");
+  const reviewPanel = document.getElementById("review-panel");
+  const confirmButton = document.getElementById("confirm-button");
+  const nameOutput = document.getElementById("review-name");
+  const filesOutput = document.getElementById("review-files");
+  const fileInputs = ["cv", "diploma", "cin"].map((name) => form.elements.namedItem(name));
+
+  function clearReview() {
+    reviewPanel.hidden = true;
+    confirmButton.disabled = true;
+  }
+
+  form.addEventListener("input", clearReview);
+  form.addEventListener("change", clearReview);
+
+  reviewButton.addEventListener("click", () => {
+    if (!form.reportValidity()) return;
+    const firstName = form.elements.namedItem("first_name").value.trim();
+    const lastName = form.elements.namedItem("last_name").value.trim();
+    nameOutput.textContent = firstName + " " + lastName;
+    filesOutput.replaceChildren();
+    for (const input of fileInputs) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const item = document.createElement("li");
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+      item.textContent = input.name.toUpperCase() + " : " + file.name + " (" + sizeMb + " Mo)";
+      filesOutput.appendChild(item);
+    }
+    reviewPanel.hidden = false;
+    confirmButton.disabled = false;
+    reviewPanel.scrollIntoView({behavior: "smooth", block: "nearest"});
+  });
+})();
+</script>
 {% endblock %}

@@ -30,6 +30,7 @@ from app.models import (
     UserRole,
 )
 from app.security.auth import hash_password
+from app.services.document_crypto import encrypt_file_in_place
 
 DEMO_PASSWORD = "Demo-Candidate-2026!"
 DEMO_CANDIDATES = [
@@ -326,10 +327,11 @@ def seed_demo_data() -> tuple[int, int]:
                     "diploma",
                     [
                         "DIPLOME UNIVERSITAIRE FICTIF",
-                        f"Holder: {diploma_first} {diploma_last}",
-                        f"Title: {candidate_data['diploma_title']}",
-                        "Institution: Universite fictive de demonstration",
-                        f"Graduation year: {candidate_data['diploma_year']}",
+                        f"Prénom : {diploma_first}",
+                        f"Nom : {diploma_last}",
+                        f"a obtenu le diplôme : {candidate_data['diploma_title']}",
+                        "Établissement : Université fictive de démonstration",
+                        f"Année d'obtention : {candidate_data['diploma_year']}",
                         "This document is synthetic and has no legal value.",
                     ],
                 ),
@@ -338,10 +340,10 @@ def seed_demo_data() -> tuple[int, int]:
                     "cin",
                     [
                         "CARTE D'IDENTITE NATIONALE FICTIVE — SANS VALEUR LEGALE",
-                        f"First name: {candidate_data['first_name']}",
-                        f"Last name: {candidate_data['last_name']}",
-                        f"Birth date: {candidate_data['birth_date']}",
-                        f"Fictional reference: {candidate_data['cin_number']}",
+                        f"Prénom : {candidate_data['first_name']}",
+                        f"Nom : {candidate_data['last_name']}",
+                        f"Date de naissance : {candidate_data['birth_date']}",
+                        f"N° CIN : {candidate_data['cin_number']}",
                         "Synthetic test document. Not an official identity card.",
                     ],
                 ),
@@ -353,6 +355,7 @@ def seed_demo_data() -> tuple[int, int]:
                 extension = ".docx" if use_docx else ".pdf"
                 file_path = upload_root / f"demo-{slug}-{uuid.uuid4().hex}-{label}{extension}"
                 size = _write_docx(file_path, lines) if use_docx else _write_pdf(file_path, lines)
+                encrypt_file_in_place(file_path)
                 mime_type = (
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                     if use_docx
