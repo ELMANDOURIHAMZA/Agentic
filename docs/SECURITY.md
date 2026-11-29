@@ -24,6 +24,8 @@ Après l'avoir ajoutée à `.env`, convertir les anciens fichiers :
 
 Avant les appels à Groq, une redaction locale heuristique enlève les coordonnées,
 les identités connues et les lignes personnelles étiquetées du CV et du diplôme.
+Les lignes CV portant le sexe/genre, l'âge, la nationalité, l'état civil ou une
+référence à une photo sont également supprimées avant l'extraction LLM.
 Le texte de la CIN n'est jamais envoyé à Groq : les champs identitaires de la
 CIN et du titulaire du diplôme sont extraits localement, puis comparés par code.
 Seuls l'intitulé, l'établissement et l'année du diplôme sont transmis à l'agent 3.
