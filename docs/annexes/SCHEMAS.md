@@ -1,7 +1,8 @@
 # Annexe B : schémas JSON des entrées et sorties
 
 Fichier généré par `scripts/generate_docs_annexes.py` (Pydantic `model_json_schema`).
-Toutes les sorties utilisent `extra="forbid"` : un champ inattendu est rejeté.
+Les sorties LLM utilisent `extra="forbid"` : un champ inattendu est rejeté.
+Les schémas internes reconstruits localement sont identifiés séparément.
 
 ## Agent 1
 
@@ -646,6 +647,392 @@ Toutes les sorties utilisent `extra="forbid"` : un champ inattendu est rejeté.
     }
   },
   "title": "DiplomaFactsOut",
+  "type": "object"
+}
+```
+
+## Agent 3 (reconstruction locale)
+
+### Entrée : `DocumentVerificationInput`
+
+```json
+{
+  "$defs": {
+    "DeclaredIdentityOut": {
+      "additionalProperties": false,
+      "properties": {
+        "first_name": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Name"
+        },
+        "last_name": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Name"
+        },
+        "birth_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Birth Date"
+        }
+      },
+      "title": "DeclaredIdentityOut",
+      "type": "object"
+    },
+    "ExperienceOut": {
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Position",
+          "type": "string"
+        },
+        "employer": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Employer",
+          "type": "string"
+        },
+        "duration_months": {
+          "maximum": 960,
+          "minimum": 0,
+          "title": "Duration Months",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "position",
+        "employer",
+        "duration_months"
+      ],
+      "title": "ExperienceOut",
+      "type": "object"
+    },
+    "ExtractedProfileOut": {
+      "additionalProperties": false,
+      "properties": {
+        "education": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Education",
+          "type": "array"
+        },
+        "diplomas": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Diplomas",
+          "type": "array"
+        },
+        "experiences": {
+          "items": {
+            "$ref": "#/$defs/ExperienceOut"
+          },
+          "maxItems": 50,
+          "title": "Experiences",
+          "type": "array"
+        },
+        "projects": {
+          "items": {
+            "$ref": "#/$defs/ProjectOut"
+          },
+          "maxItems": 50,
+          "title": "Projects",
+          "type": "array"
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Skills",
+          "type": "array"
+        },
+        "certifications": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Certifications",
+          "type": "array"
+        },
+        "professional_contributions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Professional Contributions",
+          "type": "array"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 30,
+          "title": "Languages",
+          "type": "array"
+        },
+        "declared_identity": {
+          "$ref": "#/$defs/DeclaredIdentityOut"
+        }
+      },
+      "title": "ExtractedProfileOut",
+      "type": "object"
+    },
+    "ProjectOut": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Description",
+          "type": "string"
+        },
+        "technologies": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Technologies",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ProjectOut",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "diploma_text": {
+      "anyOf": [
+        {
+          "maxLength": 100000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diploma Text"
+    },
+    "cin_text": {
+      "anyOf": [
+        {
+          "maxLength": 100000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cin Text"
+    },
+    "cv_profile": {
+      "$ref": "#/$defs/ExtractedProfileOut"
+    },
+    "diploma_read_error": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diploma Read Error"
+    },
+    "cin_read_error": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cin Read Error"
+    }
+  },
+  "required": [
+    "cv_profile"
+  ],
+  "title": "DocumentVerificationInput",
+  "type": "object"
+}
+```
+
+### Sortie : `VerificationExtractionOut`
+
+Schéma interne reconstruit par le code à partir de l'identité extraite localement
+et des seuls faits académiques non identifiants renvoyés par le LLM. Cette sortie
+ne provient pas du modèle et n'est jamais envoyée à Groq comme instruction.
+
+```json
+{
+  "properties": {
+    "first_name": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "First Name"
+    },
+    "last_name": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Name"
+    },
+    "birth_date": {
+      "anyOf": [
+        {
+          "maxLength": 30,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Birth Date"
+    },
+    "cin_number": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cin Number"
+    },
+    "diploma_holder_first_name": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diploma Holder First Name"
+    },
+    "diploma_holder_last_name": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diploma Holder Last Name"
+    },
+    "diploma_title": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diploma Title"
+    },
+    "institution": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Institution"
+    },
+    "graduation_year": {
+      "anyOf": [
+        {
+          "maximum": 2100,
+          "minimum": 1900,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Graduation Year"
+    }
+  },
+  "title": "VerificationExtractionOut",
   "type": "object"
 }
 ```
