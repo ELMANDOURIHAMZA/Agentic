@@ -143,7 +143,8 @@ def _cv_entries(candidate: dict[str, Any]) -> list[tuple[str, str]]:
         entries.append((
             f"Expérience professionnelle {index}",
             f"Poste: {experience['position']} | Employeur: {experience['employer']} | "
-            f"Durée: {experience['duration_months']} mois | Description: {experience['description']}",
+            f"Durée: {experience['duration_months']} mois | "
+            f"Description: {experience['description']}",
         ))
     for index, project in enumerate(cv.get("projects", []), start=1):
         entries.append((
@@ -155,7 +156,10 @@ def _cv_entries(candidate: dict[str, Any]) -> list[tuple[str, str]]:
         ("Compétences", ", ".join(cv.get("skills", []))),
         ("Certifications", ", ".join(cv.get("certifications", [])) or "Aucune déclarée"),
         ("Langues", ", ".join(cv.get("languages", []))),
-        ("Contributions professionnelles", " ; ".join(cv.get("contributions", [])) or "Non renseignées"),
+        (
+            "Contributions professionnelles",
+            " ; ".join(cv.get("contributions", [])) or "Non renseignées",
+        ),
     ])
     return entries
 
@@ -169,7 +173,10 @@ def _diploma_entries(candidate: dict[str, Any]) -> list[tuple[str, str]]:
         ("Établissement", diploma["institution"]),
         ("Année d'obtention", str(diploma["graduation_year"])),
         ("Mention", "Attestation créée uniquement pour tester le parcours académique."),
-        ("Avertissement", "Ce document ne reproduit aucun diplôme officiel et n'a aucune valeur administrative."),
+        (
+            "Avertissement",
+            "Ce document ne reproduit aucun diplôme officiel et n'a aucune valeur administrative.",
+        ),
     ]
 
 
@@ -179,7 +186,11 @@ def _cin_entries(candidate: dict[str, Any]) -> list[tuple[str, str]]:
         ("Nom", candidate["last_name"]),
         ("Prénom", candidate["first_name"]),
         ("Date de naissance fictive", candidate["birth_date"]),
-        ("Avertissement", "Document d'identité synthétique. Il ne reproduit aucun modèle officiel et ne contient aucun numéro national réel."),
+        (
+            "Avertissement",
+            "Document d'identité synthétique. Il ne reproduit aucun modèle officiel "
+            "et ne contient aucun numéro national réel.",
+        ),
     ]
 
 
