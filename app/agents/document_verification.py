@@ -168,6 +168,17 @@ def _cv_year(profile: ExtractedProfileOut) -> int | None:
     return max(years) if years else None
 
 
+def _degree_title_severity(cv_values: list[str], document_value: str | None) -> str:
+    if not document_value:
+        return "medium"
+    document_levels = _degree_level(document_value)
+    for value in cv_values:
+        cv_levels = _degree_level(value)
+        if cv_levels and document_levels and cv_levels.isdisjoint(document_levels):
+            return "high"
+    return "medium"
+
+
 def _append_comparison(
     inconsistencies: list[InconsistencyOut],
     *,
@@ -305,11 +316,9 @@ class DocumentVerificationAgent:
                 field="intitulé du diplôme",
                 cv_values=diploma_values,
                 document_value=extracted.diploma_title,
-                severity="high" if extracted.diploma_title and any(
-                    _degree_level(value) and _degree_level(extracted.diploma_title)
-                    and _degree_level(value).isdisjoint(_degree_level(extracted.diploma_title))
-                    for value in diploma_values
-                ) else "medium",
+                severity=_degree_title_severity(
+                    diploma_values, extracted.diploma_title
+                ),
                 penalty=35,
             )
             institution_values = _cv_institution_values(data.cv_profile)
