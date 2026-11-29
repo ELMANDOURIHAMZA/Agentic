@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - "fix/**"
+      - "remise-en-conformite"
   workflow_dispatch:
 
 permissions:
