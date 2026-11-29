@@ -183,7 +183,8 @@ class MatchingAgent:
         }
         request = (
             f"<exigences>\n{data.requirements.model_dump_json()}\n</exigences>\n"
-            f"<profil_non_fiable>\n{safe_profile.model_dump_json(exclude_none=True)}\n</profil_non_fiable>\n"
+            f"<profil_non_fiable>\n{safe_profile.model_dump_json(exclude_none=True)}\n"
+            "</profil_non_fiable>\n"
             f"<verification>\n{safe_verification}\n</verification>"
         )
         try:
